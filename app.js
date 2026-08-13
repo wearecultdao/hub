@@ -35,6 +35,9 @@ const SUPPORTED_CURRENCIES = {
 const DOMPURIFY_CONFIG = { ADD_ATTR: ['target', 'rel'] };
 const REMINDER_BANNER_DISMISSED_KEY = 'reminderBannerDismissedTimestamp';
 const FOURTEEN_DAYS_MS =  14 * 24 * 60 * 60 * 1000; //
+const PROPOSAL_SNAPSHOT_URL = 'governance/proposal-data-snapshot.json?v=2026-08-12';
+const PROPOSAL_CACHE_KEY = 'cultHubProposalData:v1';
+const PROPOSAL_FETCH_CONCURRENCY = 6;
 
 
 // --- Global State ---
@@ -47,6 +50,10 @@ let displayedPastProposalsCount = INITIAL_PAST_PROPOSAL_COUNT;
 let executionTxMap = new Map();
 let fundingTxMap = new Map();
 let fallbackFundingTxByRecipient = new Map();
+let proposalMetadataById = new Map();
+let proposalVotingDelay = ethers.BigNumber.from(0);
+let liveProposalIds = new Set();
+let proposalLoadSequence = 0;
 let activeTimers = {};
 let averageBlockTime = 12;
 let trackedWallets = [];
@@ -749,8 +756,6 @@ async function fetchOnChainAndPriceData() {
 }
 
 function renderStaticMetrics() {
-    if (!onChainDataCache) return;
-    
     const uniqueProposals = Array.from(new Map(allProposals.map(p => [p.id, p])).values());
     const skippedPassedProposals = uniqueProposals.filter(p => p.forVotes?.gt?.(p.againstVotes || 0) && canceledSet.has(p.id.toString()) && (!p.eta || p.eta.isZero?.()));
     const passedProposals = uniqueProposals.filter(p => [4, 5, 7].includes(p.state)).length;
@@ -769,6 +774,9 @@ function renderStaticMetrics() {
     setMetric('metric-eth-burned', (executedProposals * ETH_TO_BURN_PER_PROPOSAL).toFixed(2));
     setMetric('metric-eth-funded', (executedProposals * ETH_TO_FUND_PER_PROPOSAL).toFixed(2));
     setMetric('metric-eth-total-disbursed', (executedProposals * (ETH_TO_BURN_PER_PROPOSAL + ETH_TO_FUND_PER_PROPOSAL)).toFixed(2));
+
+    // Proposal history is independent from price APIs and token metrics.
+    if (!onChainDataCache) return;
 
     setMetric('metric-cult-supply', formatBigNumber(onChainDataCache.cultSupply));
     setMetric('metric-cult-burned', formatBigNumber(onChainDataCache.totalBurnedBN));
@@ -842,93 +850,450 @@ async function publishProposalCardSummary(proposals) {
 }
 
 // --- DATA LOADING & RENDERING ---
-async function initialLoad() { 
-    const governorContract = new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, provider); 
-    const cultContract = new ethers.Contract(CULT_TOKEN_ADDRESS, CULT_TOKEN_ABI, provider); 
-    Object.values(activeTimers).forEach(clearInterval); 
-    activeTimers = {}; 
-    document.getElementById('active-proposal-list').innerHTML = '<p>...</p>'; 
-    document.getElementById('past-proposal-list').innerHTML = '<p>...</p>'; 
-    document.getElementById('load-more-btn').style.display = 'none'; 
-    allProposals = []; 
-    displayedPastProposalsCount = INITIAL_PAST_PROPOSAL_COUNT; 
-    
-    try { 
-        const proposalCount = await governorContract.proposalCount(); 
-        const total = proposalCount.toNumber(); 
-        const [executedEvents, investeeFundedEvents, treasuryDisbursements, canceledEvents] = await Promise.all([ 
-            governorContract.queryFilter(governorContract.filters.ProposalExecuted(), 0, 'latest'), 
-            governorContract.queryFilter(governorContract.filters.InvesteeFunded(), 0, 'latest'), 
-            cultContract.queryFilter(cultContract.filters.Transfer(TREASURY_ADDRESS, null), 0, 'latest'), 
-            governorContract.queryFilter(governorContract.filters.ProposalCanceled(), 0, 'latest') 
-        ]); 
-        executionTxMap = new Map(executedEvents.filter(e => e.args).map(e => [e.args.id.toString(), e.transactionHash]));
-        const executedProposalIdByTxHash = new Map(executedEvents.filter(e => e.args).map(e => [e.transactionHash, e.args.id.toString()])); 
-        fundingTxMap = new Map(investeeFundedEvents.filter(e => e.args).map(e => [e.args.id.toString(), e.transactionHash]));
-        fallbackFundingTxByRecipient = new Map(); 
-        treasuryDisbursements
-            .filter(event => event.args?.to && event.args.to.toLowerCase() !== DEAD_WALLET_1.toLowerCase())
-            .sort((a, b) => (b.blockNumber - a.blockNumber) || ((b.transactionIndex || 0) - (a.transactionIndex || 0)) || ((b.logIndex || 0) - (a.logIndex || 0)))
-            .forEach(event => {
-                const proposalId = executedProposalIdByTxHash.get(event.transactionHash);
-                if (proposalId && !fundingTxMap.has(proposalId)) fundingTxMap.set(proposalId, event.transactionHash);
+function showProposalDataStatus(message = '', tone = 'warning') {
+    const statusEl = document.getElementById('proposal-data-status');
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.classList.toggle('is-visible', Boolean(message));
+    statusEl.classList.toggle('is-error', tone === 'error');
+}
 
-                const recipient = event.args.to.toLowerCase();
-                if (!fallbackFundingTxByRecipient.has(recipient)) fallbackFundingTxByRecipient.set(recipient, []);
-                const recipientFundingHashes = fallbackFundingTxByRecipient.get(recipient);
-                if (!recipientFundingHashes.includes(event.transactionHash)) recipientFundingHashes.push(event.transactionHash);
-            }); 
-        canceledSet = new Set(canceledEvents.filter(e => e.args).map(e => e.args.id.toString()));
-        
-        const initialProposals = await fetchProposalBatch(total, Math.max(1, total - INITIAL_PAST_PROPOSAL_COUNT + 1)); 
-        allProposals = initialProposals; 
-                
-        const activeAndPendingProposals = allProposals.filter(p => p.state === PROPOSAL_STATES.PENDING || p.state === PROPOSAL_STATES.ACTIVE);
-        const pastProposals = allProposals.filter(p => p.state !== PROPOSAL_STATES.PENDING && p.state !== PROPOSAL_STATES.ACTIVE).sort((a, b) => b.id - a.id);
+function getProposalRecordTimestamp(record) {
+    const value = record?.updatedAt ?? record?.generatedAt ?? 0;
+    if (typeof value === 'number') return value;
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
 
-        await publishProposalCardSummary(activeAndPendingProposals);
+function formatProposalRecordDate(timestamp) {
+    return timestamp ? new Date(timestamp).toLocaleString() : 'an earlier visit';
+}
 
-        renderProposals(activeAndPendingProposals, document.getElementById('active-proposal-list'), { isActiveList: true });
-        renderProposals(pastProposals.slice(0, displayedPastProposalsCount), document.getElementById('past-proposal-list'), { isActiveList: false });
-        document.getElementById('load-more-btn').style.display = pastProposals.length > displayedPastProposalsCount ? 'block' : 'none';
+function normalizeProposalActions(actions) {
+    const resultLike = Array.isArray(actions);
+    const targets = resultLike ? actions[0] : actions?.targets;
+    const values = resultLike ? actions[1] : actions?.values;
+    const signatures = resultLike ? actions[2] : actions?.signatures;
+    const calldatas = resultLike ? actions[3] : actions?.calldatas;
+    return {
+        targets: Array.from(targets || []),
+        values: Array.from(values || []).map(value => ethers.BigNumber.from(value || 0)),
+        signatures: Array.from(signatures || []),
+        calldatas: Array.from(calldatas || [])
+    };
+}
 
-        for (const proposal of activeAndPendingProposals) { 
-            if (proposal.state === PROPOSAL_STATES.ACTIVE) {
-                startProposalTimer(proposal.id, proposal.endBlock.toNumber()); 
-            }
-            if (isBatchApiAvailable()) await updateVoteCounterForProposal(proposal.id); 
+function deserializeProposal(proposal) {
+    if (!proposal || !Number.isInteger(Number(proposal.id))) return null;
+    return {
+        id: Number(proposal.id),
+        proposer: proposal.proposer,
+        eta: ethers.BigNumber.from(proposal.eta || 0),
+        startBlock: ethers.BigNumber.from(proposal.startBlock || 0),
+        endBlock: ethers.BigNumber.from(proposal.endBlock || 0),
+        forVotes: ethers.BigNumber.from(proposal.forVotes || 0),
+        againstVotes: ethers.BigNumber.from(proposal.againstVotes || 0),
+        abstainVotes: ethers.BigNumber.from(proposal.abstainVotes || 0),
+        canceled: Boolean(proposal.canceled),
+        executed: Boolean(proposal.executed),
+        state: Number(proposal.state),
+        description: typeof proposal.description === 'string' && proposal.description.length ? proposal.description : 'Description not found.',
+        actions: normalizeProposalActions(proposal.actions)
+    };
+}
+
+function serializeProposal(proposal) {
+    return {
+        id: Number(proposal.id),
+        proposer: proposal.proposer,
+        eta: proposal.eta.toString(),
+        startBlock: proposal.startBlock.toString(),
+        endBlock: proposal.endBlock.toString(),
+        forVotes: proposal.forVotes.toString(),
+        againstVotes: proposal.againstVotes.toString(),
+        abstainVotes: proposal.abstainVotes.toString(),
+        canceled: Boolean(proposal.canceled),
+        executed: Boolean(proposal.executed),
+        state: Number(proposal.state),
+        description: proposal.description,
+        actions: {
+            targets: proposal.actions.targets,
+            values: proposal.actions.values.map(value => value.toString()),
+            signatures: proposal.actions.signatures,
+            calldatas: proposal.actions.calldatas
         }
-        
-        if (await fetchOnChainAndPriceData()) { 
-            renderStaticMetrics(); 
-            recalculateAndRenderAllFiatValues(); 
-        } 
-        
-        await loadAllProposalsInBackground(total - allProposals.length); 
-
-    } catch (e) { 
-        console.error("Could not load proposals:", e);
-        document.getElementById('active-proposal-list').innerHTML = '<p>Could not connect to the network to load active proposals.</p>';
-        document.getElementById('past-proposal-list').innerHTML = '<p>Network error: Could not load past proposals.</p>';
-    } 
+    };
 }
 
-async function loadAllProposalsInBackground(startingId) { 
-    if (startingId <= 0) return; 
-    let currentId = startingId; 
-    while (currentId > 0) { 
-        const batchEndId = Math.max(0, currentId - LOAD_MORE_BATCH_SIZE + 1); 
-        const newProposals = await fetchProposalBatch(currentId, batchEndId); 
-        const proposalMap = new Map(allProposals.map(p => [p.id, p])); 
-        newProposals.forEach(p => proposalMap.set(p.id, p)); 
-        allProposals = Array.from(proposalMap.values()).sort((a, b) => b.id - a.id); 
-        currentId = batchEndId - 1; 
-    } 
-    console.log("All historical proposals loaded in background."); 
-    renderStaticMetrics(); 
-    refreshPastProposalView(); 
+function parseProposalRecord(rawRecord, source) {
+    if (!rawRecord || Number(rawRecord.chainId) !== 1 || !Array.isArray(rawRecord.proposals)) return null;
+    if (String(rawRecord.governor || '').toLowerCase() !== GOVERNOR_BRAVO_ADDRESS.toLowerCase()) return null;
+    try {
+        const proposals = rawRecord.proposals.map(deserializeProposal).filter(Boolean);
+        if (!proposals.length && Number(rawRecord.proposalCount || 0) > 0) return null;
+        return { raw: rawRecord, proposals, source, timestamp: getProposalRecordTimestamp(rawRecord) };
+    } catch (error) {
+        console.warn(`Ignoring invalid ${source} proposal data:`, error);
+        return null;
+    }
 }
-async function fetchProposalBatch(startId, endId) { const governorContract = new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, provider); const promises = []; const events = await governorContract.queryFilter(governorContract.filters.ProposalCreated(), 0, 'latest'); const descriptionMap = new Map(events.map(e => [e.args.id.toString(), e.args.description])); for (let i = startId; i >= endId && i > 0; i--) { promises.push((async () => { try { const pData = await governorContract.proposals(i); if (pData.proposer === '0x0000000000000000000000000000000000000000') return null; const state = await governorContract.state(i); const actions = await governorContract.getActions(i); const description = descriptionMap.get(i.toString()) || "Description not found."; return { ...pData, id: i, state, actions, description }; } catch (err) { return null; } })()); } const results = await Promise.all(promises); return results.filter(p => p !== null); }
+
+function applyProposalAuxiliaryData(rawRecord) {
+    Object.entries(rawRecord.executionTxByProposal || {}).forEach(([id, hash]) => {
+        if (Number(id) > 0) executionTxMap.set(String(id), hash);
+    });
+    Object.entries(rawRecord.fundingTxByProposal || {}).forEach(([id, hash]) => {
+        if (Number(id) > 0) fundingTxMap.set(String(id), hash);
+    });
+    Object.entries(rawRecord.fallbackFundingTxByRecipient || {}).forEach(([recipient, hashes]) => {
+        fallbackFundingTxByRecipient.set(recipient.toLowerCase(), Array.from(hashes || []));
+    });
+}
+
+function rebuildProposalIndexes() {
+    canceledSet = new Set(
+        allProposals
+            .filter(proposal => proposal.canceled || proposal.state === PROPOSAL_STATES.CANCELED)
+            .map(proposal => proposal.id.toString())
+    );
+    proposalMetadataById = new Map(allProposals.map(proposal => [proposal.id.toString(), {
+        description: proposal.description,
+        actions: proposal.actions
+    }]));
+}
+
+async function loadProposalFallbackData() {
+    executionTxMap = new Map();
+    fundingTxMap = new Map();
+    fallbackFundingTxByRecipient = new Map();
+    proposalMetadataById = new Map();
+
+    let cachedRecord = null;
+    try { cachedRecord = JSON.parse(localStorage.getItem(PROPOSAL_CACHE_KEY) || 'null'); } catch { /* Ignore a damaged browser cache. */ }
+
+    let bundledRecord = null;
+    try {
+        const response = await fetch(PROPOSAL_SNAPSHOT_URL, { cache: 'no-cache' });
+        if (response.ok) bundledRecord = await response.json();
+        else console.warn(`Bundled proposal data returned HTTP ${response.status}.`);
+    } catch (error) {
+        console.warn('Bundled proposal data is unavailable:', error);
+    }
+
+    const records = [
+        parseProposalRecord(cachedRecord, 'last-known-good browser data'),
+        parseProposalRecord(bundledRecord, 'bundled Hub data')
+    ].filter(Boolean).sort((a, b) => a.timestamp - b.timestamp);
+    if (!records.length) return null;
+
+    const proposalMap = new Map();
+    records.forEach(record => {
+        applyProposalAuxiliaryData(record.raw);
+        record.proposals.forEach(proposal => proposalMap.set(proposal.id, proposal));
+    });
+    allProposals = Array.from(proposalMap.values()).sort((a, b) => b.id - a.id);
+    rebuildProposalIndexes();
+
+    const newestRecord = records[records.length - 1];
+    return {
+        source: newestRecord.source,
+        timestamp: newestRecord.timestamp,
+        proposalCount: Math.max(...records.map(record => Number(record.raw.proposalCount || record.proposals.length)))
+    };
+}
+
+function mergeProposals(proposals) {
+    const proposalMap = new Map(allProposals.map(proposal => [proposal.id, proposal]));
+    proposals.forEach(proposal => proposalMap.set(proposal.id, proposal));
+    allProposals = Array.from(proposalMap.values()).sort((a, b) => b.id - a.id);
+    rebuildProposalIndexes();
+}
+
+function hasCompleteProposalSet(total) {
+    const proposalIds = new Set(allProposals.map(proposal => Number(proposal.id)));
+    for (let id = 1; id <= total; id += 1) if (!proposalIds.has(id)) return false;
+    return true;
+}
+
+function hasCompleteProposalData(total) {
+    return hasCompleteProposalSet(total) && allProposals
+        .filter(proposal => proposal.id <= total)
+        .every(proposal => proposal.description && proposal.description !== 'Description temporarily unavailable.');
+}
+
+function saveProposalCache(total) {
+    if (!hasCompleteProposalData(total)) return false;
+    const mutableProposals = allProposals.filter(proposal => [
+        PROPOSAL_STATES.PENDING,
+        PROPOSAL_STATES.ACTIVE,
+        PROPOSAL_STATES.SUCCEEDED,
+        PROPOSAL_STATES.QUEUED
+    ].includes(proposal.state));
+    if (mutableProposals.some(proposal => !liveProposalIds.has(proposal.id))) return false;
+
+    const cacheRecord = {
+        version: 1,
+        chainId: 1,
+        governor: GOVERNOR_BRAVO_ADDRESS,
+        updatedAt: Date.now(),
+        proposalCount: total,
+        proposals: allProposals.filter(proposal => proposal.id <= total).sort((a, b) => a.id - b.id).map(serializeProposal),
+        executionTxByProposal: Object.fromEntries(executionTxMap),
+        fundingTxByProposal: Object.fromEntries(fundingTxMap),
+        fallbackFundingTxByRecipient: Object.fromEntries(fallbackFundingTxByRecipient)
+    };
+    try {
+        localStorage.setItem(PROPOSAL_CACHE_KEY, JSON.stringify(cacheRecord));
+        return true;
+    } catch (error) {
+        console.warn('Could not save last-known-good proposal data:', error);
+        return false;
+    }
+}
+
+async function mapWithConcurrency(items, limit, mapper) {
+    const results = new Array(items.length);
+    let nextIndex = 0;
+    async function worker() {
+        while (nextIndex < items.length) {
+            const index = nextIndex;
+            nextIndex += 1;
+            results[index] = await mapper(items[index], index);
+        }
+    }
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return results;
+}
+
+async function getProposalCreatedMetadata(governorContract, proposalId, proposalData) {
+    const cachedMetadata = proposalMetadataById.get(proposalId.toString());
+    const cachedDescriptionIsUsable = cachedMetadata?.description && ![
+        'Description not found.',
+        'Description temporarily unavailable.'
+    ].includes(cachedMetadata.description);
+    if (cachedDescriptionIsUsable && cachedMetadata?.actions) return cachedMetadata;
+
+    try {
+        const creationBlock = proposalData.startBlock.sub(proposalVotingDelay).toNumber();
+        const events = await governorContract.queryFilter(
+            governorContract.filters.ProposalCreated(),
+            creationBlock,
+            creationBlock
+        );
+        const event = events.find(candidate => candidate.args && Number(candidate.args[0].toString()) === proposalId);
+        if (!event) return cachedMetadata || null;
+        const metadata = {
+            description: event.args[8] || 'Description not found.',
+            actions: normalizeProposalActions({
+                targets: event.args[2],
+                values: event.args[3],
+                signatures: event.args[4],
+                calldatas: event.args[5]
+            })
+        };
+        proposalMetadataById.set(proposalId.toString(), metadata);
+        return metadata;
+    } catch (error) {
+        console.warn(`Could not load ProposalCreated metadata for proposal ${proposalId}:`, error);
+        return cachedMetadata || null;
+    }
+}
+
+async function fetchProposalById(governorContract, proposalId) {
+    try {
+        const [proposalData, stateResult] = await Promise.all([
+            governorContract.proposals(proposalId),
+            governorContract.state(proposalId)
+        ]);
+        if (proposalData.proposer === ethers.constants.AddressZero) return null;
+
+        const metadata = await getProposalCreatedMetadata(governorContract, proposalId, proposalData);
+        let actions = metadata?.actions;
+        if (!actions) {
+            try { actions = normalizeProposalActions(await governorContract.getActions(proposalId)); }
+            catch (error) { console.warn(`Could not load actions for proposal ${proposalId}:`, error); }
+        }
+
+        const proposal = {
+            id: proposalId,
+            proposer: proposalData.proposer,
+            eta: proposalData.eta,
+            startBlock: proposalData.startBlock,
+            endBlock: proposalData.endBlock,
+            forVotes: proposalData.forVotes,
+            againstVotes: proposalData.againstVotes,
+            abstainVotes: proposalData.abstainVotes,
+            canceled: proposalData.canceled,
+            executed: proposalData.executed,
+            state: Number(stateResult.toString()),
+            description: metadata?.description || 'Description temporarily unavailable.',
+            actions: actions || normalizeProposalActions(null)
+        };
+        liveProposalIds.add(proposalId);
+        return proposal;
+    } catch (error) {
+        console.warn(`Could not refresh proposal ${proposalId}:`, error);
+        return null;
+    }
+}
+
+async function fetchProposalIds(proposalIds) {
+    if (!proposalIds.length) return [];
+    const governorContract = new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, provider);
+    const results = await mapWithConcurrency(proposalIds, PROPOSAL_FETCH_CONCURRENCY, proposalId => fetchProposalById(governorContract, proposalId));
+    return results.filter(Boolean);
+}
+
+async function fetchProposalBatch(startId, endId) {
+    const proposalIds = [];
+    for (let id = startId; id >= endId && id > 0; id -= 1) proposalIds.push(id);
+    return fetchProposalIds(proposalIds);
+}
+
+async function renderCurrentProposalViews({ publishSummary = false, restartLiveDetails = false } = {}) {
+    const activeAndPendingProposals = allProposals.filter(proposal => proposal.state === PROPOSAL_STATES.PENDING || proposal.state === PROPOSAL_STATES.ACTIVE);
+    const pastProposals = allProposals.filter(proposal => proposal.state !== PROPOSAL_STATES.PENDING && proposal.state !== PROPOSAL_STATES.ACTIVE).sort((a, b) => b.id - a.id);
+    renderProposals(activeAndPendingProposals, document.getElementById('active-proposal-list'), { isActiveList: true });
+    renderProposals(pastProposals.slice(0, displayedPastProposalsCount), document.getElementById('past-proposal-list'), { isActiveList: false });
+    document.getElementById('load-more-btn').style.display = pastProposals.length > displayedPastProposalsCount ? 'block' : 'none';
+    renderStaticMetrics();
+
+    if (restartLiveDetails) {
+        Object.values(activeTimers).forEach(clearInterval);
+        activeTimers = {};
+        activeAndPendingProposals.filter(proposal => liveProposalIds.has(proposal.id)).forEach(proposal => {
+            if (proposal.state === PROPOSAL_STATES.ACTIVE) startProposalTimer(proposal.id, proposal.endBlock.toNumber());
+            if (isBatchApiAvailable()) void updateVoteCounterForProposal(proposal.id);
+        });
+    }
+    if (publishSummary) await publishProposalCardSummary(activeAndPendingProposals);
+}
+
+function refreshDaoMetricsWithoutBlockingProposals() {
+    const metricsRefresh = fetchOnChainAndPriceData();
+    // fetchOnChainAndPriceData resets metric placeholders before its first await.
+    // Restore proposal-only metrics immediately while the independent price work runs.
+    renderStaticMetrics();
+    void metricsRefresh.then(success => {
+        renderStaticMetrics();
+        if (success) recalculateAndRenderAllFiatValues();
+    });
+}
+
+async function finishProposalRefresh(total, fallbackInfo) {
+    await renderCurrentProposalViews({ publishSummary: true, restartLiveDetails: true });
+    if (fallbackInfo) {
+        showProposalDataStatus(`Live refresh is incomplete. Showing ${fallbackInfo.source} from ${formatProposalRecordDate(fallbackInfo.timestamp)}.`, 'error');
+        return;
+    }
+    if (hasCompleteProposalData(total)) {
+        saveProposalCache(total);
+        showProposalDataStatus('');
+    } else {
+        showProposalDataStatus(`Some live proposal records are incomplete. Showing all available data; reload to retry.`, 'error');
+    }
+}
+
+async function initialLoad() {
+    const loadSequence = ++proposalLoadSequence;
+    const governorContract = new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, provider);
+    Object.values(activeTimers).forEach(clearInterval);
+    activeTimers = {};
+    liveProposalIds = new Set();
+    allProposals = [];
+    displayedPastProposalsCount = INITIAL_PAST_PROPOSAL_COUNT;
+    document.getElementById('active-proposal-list').innerHTML = '<p>...</p>';
+    document.getElementById('past-proposal-list').innerHTML = '<p>...</p>';
+    document.getElementById('load-more-btn').style.display = 'none';
+    showProposalDataStatus('Loading saved proposal data...');
+
+    const fallbackInfo = await loadProposalFallbackData();
+    if (loadSequence !== proposalLoadSequence) return;
+    if (fallbackInfo) {
+        await renderCurrentProposalViews({ publishSummary: false, restartLiveDetails: false });
+        showProposalDataStatus(`Showing ${fallbackInfo.source} from ${formatProposalRecordDate(fallbackInfo.timestamp)} while live state refreshes.`);
+    }
+
+    try {
+        const [proposalCount, votingDelay] = await Promise.all([
+            governorContract.proposalCount(),
+            governorContract.votingDelay()
+        ]);
+        if (loadSequence !== proposalLoadSequence) return;
+        const total = proposalCount.toNumber();
+        proposalVotingDelay = votingDelay;
+
+        const existingProposalById = new Map(allProposals.map(proposal => [proposal.id, proposal]));
+        const idsToRefresh = [];
+        for (let id = total; id >= 1; id -= 1) {
+            const proposal = existingProposalById.get(id);
+            if (!proposal || [
+                PROPOSAL_STATES.PENDING,
+                PROPOSAL_STATES.ACTIVE,
+                PROPOSAL_STATES.SUCCEEDED,
+                PROPOSAL_STATES.QUEUED
+            ].includes(proposal.state)) idsToRefresh.push(id);
+        }
+
+        refreshDaoMetricsWithoutBlockingProposals();
+
+        if (fallbackInfo) {
+            const refreshedProposals = await fetchProposalIds(idsToRefresh);
+            if (loadSequence !== proposalLoadSequence) return;
+            mergeProposals(refreshedProposals);
+            const refreshComplete = idsToRefresh.every(id => liveProposalIds.has(id));
+            await finishProposalRefresh(total, refreshComplete ? null : fallbackInfo);
+            return;
+        }
+
+        const initialEndId = Math.max(1, total - INITIAL_PAST_PROPOSAL_COUNT + 1);
+        const initialProposals = total > 0 ? await fetchProposalBatch(total, initialEndId) : [];
+        if (loadSequence !== proposalLoadSequence) return;
+        if (total > 0 && !initialProposals.length) throw new Error('The latest proposals could not be read from Ethereum.');
+        mergeProposals(initialProposals);
+        await renderCurrentProposalViews({ publishSummary: true, restartLiveDetails: true });
+
+        if (initialEndId > 1) {
+            showProposalDataStatus(`Showing the latest proposals while ${initialEndId - 1} older records load.`);
+            void loadAllProposalsInBackground(initialEndId - 1, total, loadSequence).catch(error => {
+                if (loadSequence !== proposalLoadSequence) return;
+                console.error('Historical proposal refresh stopped:', error);
+                showProposalDataStatus(`Historical refresh stopped. Showing ${allProposals.length} of ${total} proposals; reload to retry.`, 'error');
+            });
+        } else {
+            await finishProposalRefresh(total, null);
+        }
+    } catch (error) {
+        if (loadSequence !== proposalLoadSequence) return;
+        console.error('Could not refresh proposals:', error);
+        if (fallbackInfo && allProposals.length) {
+            await renderCurrentProposalViews({ publishSummary: true, restartLiveDetails: false });
+            showProposalDataStatus(`Live refresh is unavailable. Showing ${fallbackInfo.source} from ${formatProposalRecordDate(fallbackInfo.timestamp)}.`, 'error');
+        } else {
+            document.getElementById('active-proposal-list').innerHTML = '<p>Could not connect to Ethereum to load active proposals.</p>';
+            document.getElementById('past-proposal-list').innerHTML = '<p>Could not load proposal data. Please reload and try again.</p>';
+            showProposalDataStatus('No saved proposal data is available and Ethereum could not be reached.', 'error');
+        }
+    }
+}
+
+async function loadAllProposalsInBackground(startingId, total, loadSequence) {
+    let currentId = startingId;
+    while (currentId > 0) {
+        if (loadSequence !== proposalLoadSequence) return;
+        const batchEndId = Math.max(1, currentId - LOAD_MORE_BATCH_SIZE + 1);
+        const expectedCount = currentId - batchEndId + 1;
+        const newProposals = await fetchProposalBatch(currentId, batchEndId);
+        if (newProposals.length !== expectedCount) throw new Error(`Only ${newProposals.length} of ${expectedCount} proposals loaded in the current batch.`);
+        mergeProposals(newProposals);
+        refreshPastProposalView();
+        renderStaticMetrics();
+        currentId = batchEndId - 1;
+    }
+    if (loadSequence !== proposalLoadSequence) return;
+    console.log('All historical proposals loaded without unbounded log queries.');
+    await finishProposalRefresh(total, null);
+}
 function displayMoreProposals() { 
     displayedPastProposalsCount += LOAD_MORE_BATCH_SIZE; 
     refreshPastProposalView();
@@ -949,6 +1314,9 @@ function refreshPastProposalView() {
     }
 }
 function getProposalActionsHtml(proposal) {
+    if (!liveProposalIds.has(Number(proposal.id))) {
+        return '<div class="proposal-live-state-notice">Live state is still being verified. Proposal actions will appear after refresh.</div>';
+    }
     let buttonsHtml = '';
     const canVote = userDCultBalance.gt(0);
     const batchApiReady = isBatchApiAvailable();
@@ -994,7 +1362,7 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
     const highlight = (text, term) => term ? text.replace(new RegExp(escapeRegExp(term), 'gi'), `<mark>$&</mark>`) : text;
     proposals.forEach(proposal => {
         const proposalEl = template.content.cloneNode(true);
-        const stateStr = PROPOSAL_STATE_NAMES[proposal.state];
+        const stateStr = PROPOSAL_STATE_NAMES[proposal.state] || 'Unknown';
         const totalVotes = proposal.forVotes.add(proposal.againstVotes);
         let proposalTitle = `Proposal #${proposal.id}`, descriptionHtml = '', technicalDetailsHtml = '', fundingTxHash;
         try {

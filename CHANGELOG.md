@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-08-12 — Resilient proposal loading
+
+### Fixed
+
+- Removed unbounded Ethereum log requests that newer wallet RPC limits reject.
+- Added a same-origin proposal snapshot with proposal details, actions, and historical transaction links.
+- Added a last-known-good browser cache so a failed live refresh no longer clears proposal cards.
+- Limited live Ethereum reads to new or still-changing proposals and kept price/API failures separate from proposal history.
+
 ## 2026-07-14 — Ethereum network safety
 
 ### Added
