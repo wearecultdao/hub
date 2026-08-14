@@ -4,6 +4,7 @@ const BATCH_VOTE_ADDRESS = '0x4aD54f4bb255529396Bd9506233d9Fb916A38975';
 const CULT_ADDRESS = '0xf0f9d895aca5c8678f706fb8216fa22957685a13';
 const TREASURY_ADDRESS = '0x55ac81186e1a8454c79ad78c615c43f54f87403b';
 const UNISWAP_PAIR_ADDRESS = '0x5281e311734869c64ca60ef047fd87759397efe6';
+const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const CULT_BURN_WALLETS = Object.freeze([
     '0x000000000000000000000000000000000000dEaD',
     '0xdEAD000000000000000042069420694206942069',
@@ -14,6 +15,8 @@ const CULT_START_BLOCK = 14093760;
 const GUARDIAN_POOL_ID = 0;
 const FALLBACK_GUARDIAN_COUNT = 50;
 const GUARDIAN_OVERVIEW_SCHEMA = 'guardian-overview-v1';
+const BLOCKSCOUT_DCULT_HOLDERS_URL = `https://eth.blockscout.com/api/v2/tokens/${DCULT_ADDRESS}/holders`;
+const GUARDIAN_HOLDER_CANDIDATE_PAGES = 2;
 
 const GOVERNOR_ABI = Object.freeze([
     'function proposalCount() view returns (uint256)',
@@ -45,6 +48,10 @@ const VOTE_SOURCE_ABI = Object.freeze([
 const ERC20_VIEW_ABI = Object.freeze([
     'function balanceOf(address account) view returns (uint256)',
     'function totalSupply() view returns (uint256)',
+]);
+
+const MULTICALL3_ABI = Object.freeze([
+    'function aggregate3(tuple(address target,bool allowFailure,bytes callData)[] calls) view returns (tuple(bool success,bytes returnData)[] returnData)',
 ]);
 
 const PROPOSAL_STATES = Object.freeze([
@@ -83,12 +90,14 @@ const DELEGATION_CHECKER_GATE_ENABLED = false;
 const GUARDIAN_VIEW_STORAGE_KEY = 'cultGuardianOverviewView:v1';
 const ADDRESS_TOPIC_CHUNK_SIZE = 60;
 const CALL_CONCURRENCY = 4;
+const MULTICALL_READ_BATCH_SIZE = 50;
 const PROPOSAL_PAGE_SIZE = 10;
 const CULT_SUPPLY_WEEK_BLOCK_STEP = 50_400;
 const CULT_SUPPLY_SAMPLE_CONCURRENCY = 3;
 
 const governorInterface = new ethers.utils.Interface(GOVERNOR_ABI);
 const dcultInterface = new ethers.utils.Interface(DCULT_ABI);
+const cultInterface = new ethers.utils.Interface(ERC20_VIEW_ABI);
 const voteSourceInterface = new ethers.utils.Interface(VOTE_SOURCE_ABI);
 const VOTE_CAST_TOPIC = governorInterface.getEventTopic('VoteCast');
 const PROPOSAL_CREATED_TOPIC = governorInterface.getEventTopic('ProposalCreated');
@@ -104,6 +113,7 @@ let walletListenersAttached = false;
 let governorContract = null;
 let dcultContract = null;
 let cultContract = null;
+let multicallContract = null;
 let latestSafeBlock = DCULT_START_BLOCK;
 let latestBlock = DCULT_START_BLOCK;
 let cache = createEmptyCache();
@@ -513,6 +523,7 @@ async function initialize(options = {}) {
         governorContract = new ethers.Contract(GOVERNOR_ADDRESS, GOVERNOR_ABI, readProvider);
         dcultContract = new ethers.Contract(DCULT_ADDRESS, DCULT_ABI, readProvider);
         cultContract = new ethers.Contract(CULT_ADDRESS, ERC20_VIEW_ABI, readProvider);
+        multicallContract = new ethers.Contract(MULTICALL3_ADDRESS, MULTICALL3_ABI, readProvider);
 
         latestBlock = await withTimeout(readProvider.getBlockNumber(), 10_000, `${providerInfo.label} latest block`);
         latestSafeBlock = Math.max(DCULT_START_BLOCK, latestBlock - FINALITY_BLOCKS);
@@ -1745,12 +1756,15 @@ async function getHolderSnapshotIndex(toBlock) {
     if (holderSnapshotIndexPromise && holderSnapshotIndexToBlock >= toBlock) return holderSnapshotIndexPromise;
 
     holderSnapshotIndexToBlock = toBlock;
-    holderSnapshotIndexPromise = buildHolderSnapshotIndex(toBlock).catch((error) => {
-        holderSnapshotIndexPromise = null;
-        holderSnapshotIndexToBlock = 0;
+    const nextPromise = buildHolderSnapshotIndex(toBlock).catch((error) => {
+        if (holderSnapshotIndexPromise === nextPromise) {
+            holderSnapshotIndexPromise = null;
+            holderSnapshotIndexToBlock = 0;
+        }
         throw error;
     });
-    return holderSnapshotIndexPromise;
+    holderSnapshotIndexPromise = nextPromise;
+    return nextPromise;
 }
 
 async function buildHolderSnapshotIndex(toBlock) {
@@ -6438,7 +6452,7 @@ function renderGuardianOverview(statusOverride = '') {
     } else if (hasRows) {
         const blockText = blockNumber ? ` at block ${formatInteger(blockNumber)}` : '';
         const slotText = getGuardianOverviewSlotSummaryText(guardianCache.summary);
-        el.guardiansOverviewStatus.textContent = `Contract guardian slots compared with reconstructed top-50 dCULT holders${blockText}.${slotText} To update your guardian status, stake some CULT or claim rewards and stake them. Decided proposal submissions use indexed governance data.`;
+        el.guardiansOverviewStatus.textContent = `Contract guardian slots compared with verified top-50 dCULT holders${blockText}.${slotText} To update your guardian status, stake some CULT or claim rewards and stake them. Decided proposal submissions use indexed governance data.`;
     } else if (readProvider) {
         el.guardiansOverviewStatus.textContent = 'No guardian overview data yet. Build it once to cache and export it with the historical dataset.';
     } else {
@@ -6846,70 +6860,115 @@ function getGuardianOverviewViewMode() {
     return guardianOverviewViewMode === 'simple' ? 'simple' : 'detailed';
 }
 
-async function startGuardianOverviewRefresh() {
+async function startGuardianOverviewRefresh(options = {}) {
     if (guardianOverviewPromise) return guardianOverviewPromise;
+    if (scanInFlight) {
+        renderGuardianOverview('The governance index is still updating. Refresh Guardians again when it finishes.');
+        return null;
+    }
     if (!readProvider || !dcultContract || !cultContract) {
         renderGuardianOverview('Connect a wallet or public RPC to build the Guardians Overview.');
         return null;
     }
 
-    renderGuardianOverview('Building Guardians Overview. This scans current dCULT holders and compares them with contract guardian slots.');
-    guardianOverviewPromise = buildGuardianOverview()
-        .then(async (overview) => {
-            cache.guardianOverview = overview;
-            cache.updatedAt = Date.now();
-            await saveCache(cache);
-            renderGuardianOverview();
-            return overview;
-        })
+    const providerAtStart = readProvider;
+    const cacheAtStart = cache;
+    const providerLabel = providerInfo?.label || 'Ethereum provider';
+    let completionStatus = '';
+
+    guardianOverviewPromise = (async () => {
+        let targetBlock = latestSafeBlock;
+        if (options.force) {
+            const headBlock = Number(await withTimeout(
+                providerAtStart.getBlockNumber(),
+                10_000,
+                `${providerLabel} latest block`,
+            ));
+            if (!Number.isFinite(headBlock) || headBlock <= 0) {
+                throw new Error(`${providerLabel} returned an invalid latest block`);
+            }
+            if (readProvider !== providerAtStart) {
+                throw new Error('Provider changed during guardian refresh. Please retry.');
+            }
+
+            latestBlock = headBlock;
+            latestSafeBlock = Math.max(DCULT_START_BLOCK, headBlock - FINALITY_BLOCKS);
+            targetBlock = latestSafeBlock;
+        }
+
+        const overview = await buildGuardianOverview(targetBlock);
+        if (readProvider !== providerAtStart || cache !== cacheAtStart) {
+            throw new Error('Provider or analytics cache changed during guardian refresh. Please retry.');
+        }
+
+        cacheAtStart.guardianOverview = overview;
+        await saveCache(cacheAtStart);
+        return overview;
+        })()
         .catch((error) => {
             console.warn('Unable to build Guardians Overview:', error);
-            renderGuardianOverview(`Guardian overview paused: ${shortError(error)}`);
+            const fallbackOverview = normalizeGuardianOverviewCache(cache?.guardianOverview);
+            const fallbackBlock = Number(fallbackOverview.blockNumber || 0);
+            const hasFallbackRows = Array.isArray(fallbackOverview.rows) && fallbackOverview.rows.length > 0;
+            completionStatus = fallbackBlock && hasFallbackRows
+                ? `Guardian refresh failed: ${shortError(error)} Showing cached overview from block ${formatInteger(fallbackBlock)}.`
+                : `Guardian refresh failed: ${shortError(error)} No cached overview is available.`;
             return null;
         })
         .finally(() => {
             guardianOverviewPromise = null;
-            renderGuardianOverview();
+            renderGuardianOverview(completionStatus);
         });
 
+    renderGuardianOverview(options.force
+        ? 'Refreshing Guardians Overview against the latest finalized block. Cached rows remain visible until it completes.'
+        : 'Building Guardians Overview. This verifies current dCULT holder candidates and compares them with contract guardian slots.');
     return guardianOverviewPromise;
 }
 
-async function buildGuardianOverview() {
-    const currentBlock = latestSafeBlock || Math.max(DCULT_START_BLOCK, await readProvider.getBlockNumber() - FINALITY_BLOCKS);
-    const blockNumber = Math.max(DCULT_START_BLOCK, Number(currentBlock || DCULT_START_BLOCK));
-    const [holderIndex, contractSeatSnapshot] = await Promise.all([
-        getHolderSnapshotIndex(blockNumber),
+async function buildGuardianOverview(targetBlock = latestSafeBlock) {
+    const blockNumber = Math.max(DCULT_START_BLOCK, Number(targetBlock || DCULT_START_BLOCK));
+    const cachedGuardianOverview = normalizeGuardianOverviewCache(cache?.guardianOverview);
+    const cachedRows = Array.isArray(cachedGuardianOverview.rows) ? cachedGuardianOverview.rows : [];
+    const [holderCandidates, contractSeatSnapshot] = await Promise.all([
+        fetchGuardianHolderCandidates(),
         fetchContractGuardianSeats(blockNumber),
     ]);
-    const holderLedger = buildHolderLedgerFromIndex(holderIndex, blockNumber);
     const contractSeats = contractSeatSnapshot.rows;
+    const candidateAddresses = normalizeGuardianCandidateAddresses([
+        ...holderCandidates,
+        ...contractSeats.map((row) => row.address),
+        ...cachedRows.map((row) => row.wallet),
+    ]);
+    const holderStates = await fetchGuardianDcultStates(candidateAddresses, blockNumber);
+    const holderLedger = buildGuardianLedgerFromCurrentStates(holderStates);
     const trueTopRows = getTrueTopDcultRows(holderLedger, FALLBACK_GUARDIAN_COUNT);
     const trueTopByAddress = new Map(trueTopRows.map((row) => [row.address.toLowerCase(), row]));
     const contractByAddress = new Map(contractSeats.map((row) => [row.address.toLowerCase(), row]));
+    const cachedByAddress = new Map(cachedRows
+        .filter((row) => row?.wallet && ethers.utils.isAddress(row.wallet))
+        .map((row) => [row.wallet.toLowerCase(), row]));
     const addresses = Array.from(new Set([...trueTopByAddress.keys(), ...contractByAddress.keys()]))
         .map((address) => ethers.utils.getAddress(address));
-    const [cultBalances, submittedProposals, firstDepositBlocks] = await Promise.all([
+    const [cultBalances, submittedProposals] = await Promise.all([
         fetchCultBalances(addresses, blockNumber),
         Promise.resolve(getSubmittedProposalsByAddress()),
-        fetchFirstGuardianDepositBlocks(addresses, blockNumber),
     ]);
-    const firstDepositTimestamps = await fetchGuardianSinceTimestamps(firstDepositBlocks);
 
     const rows = addresses.map((address) => {
         const key = address.toLowerCase();
         const trueTop = trueTopByAddress.get(key) || null;
         const contractSeat = contractByAddress.get(key) || null;
+        const cachedRow = cachedByAddress.get(key) || null;
         const balance = trueTop?.balance || (holderLedger.balances.get(key) || 0n).toString();
         const delegatee = getGuardianLedgerDelegate(holderLedger, key);
-        const stakerSinceBlock = firstDepositBlocks.get(key) || null;
         return {
             wallet: address,
             trueRank: trueTop?.rank || null,
             contractSeatRank: contractSeat?.seatRank || null,
             contractSlotIndex: contractSeat?.slotIndex ?? null,
-            stakerSinceBlock,
-            stakerSinceTimestamp: stakerSinceBlock ? (firstDepositTimestamps.get(stakerSinceBlock) || 0) : 0,
+            stakerSinceBlock: Number(cachedRow?.stakerSinceBlock || 0) || null,
+            stakerSinceTimestamp: Number(cachedRow?.stakerSinceTimestamp || 0),
             status: getGuardianOverviewStatus(trueTop, contractSeat),
             currentDelegate: delegatee,
             delegationStatus: getGuardianDelegationStatus(address, delegatee),
@@ -6945,6 +7004,129 @@ async function buildGuardianOverview() {
         },
         updatedAt: Date.now(),
     };
+}
+
+async function fetchGuardianHolderCandidates() {
+    const candidates = new Map();
+    let nextPageParams = null;
+
+    for (let page = 0; page < GUARDIAN_HOLDER_CANDIDATE_PAGES; page += 1) {
+        const url = new URL(BLOCKSCOUT_DCULT_HOLDERS_URL);
+        if (nextPageParams) {
+            for (const key of ['value', 'address_hash', 'items_count']) {
+                if (nextPageParams[key] !== undefined && nextPageParams[key] !== null) {
+                    url.searchParams.set(key, String(nextPageParams[key]));
+                }
+            }
+        }
+
+        const response = await withTimeout(fetch(url.toString(), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+        }), 12_000, `Blockscout dCULT holders page ${page + 1}`);
+        if (!response.ok) throw new Error(`Blockscout dCULT holders returned HTTP ${response.status}`);
+
+        const payload = await withTimeout(response.json(), 8_000, `Blockscout dCULT holders page ${page + 1} data`);
+        if (!Array.isArray(payload?.items)) throw new Error('Blockscout returned invalid dCULT holder data');
+
+        for (const item of payload.items) {
+            try {
+                const address = ethers.utils.getAddress(item?.address?.hash || '');
+                if (ethers.BigNumber.from(item?.value || '0').isZero()) continue;
+                candidates.set(address.toLowerCase(), address);
+            } catch {
+                // Ignore malformed indexer rows; the minimum candidate check below fails closed.
+            }
+        }
+
+        nextPageParams = payload.next_page_params && typeof payload.next_page_params === 'object'
+            ? payload.next_page_params
+            : null;
+        if (!nextPageParams) break;
+    }
+
+    if (candidates.size < FALLBACK_GUARDIAN_COUNT) {
+        throw new Error(`Blockscout returned only ${candidates.size} valid dCULT holder candidates`);
+    }
+    return Array.from(candidates.values());
+}
+
+function normalizeGuardianCandidateAddresses(addresses) {
+    const candidates = new Map();
+    for (const candidate of addresses || []) {
+        try {
+            const address = ethers.utils.getAddress(candidate || '');
+            if (address.toLowerCase() === ZERO_ADDRESS) continue;
+            candidates.set(address.toLowerCase(), address);
+        } catch {
+            // Ignore stale or malformed cached rows.
+        }
+    }
+    return Array.from(candidates.values());
+}
+
+async function fetchGuardianDcultStates(addresses, blockNumber) {
+    const states = new Map();
+    const candidates = normalizeGuardianCandidateAddresses(addresses);
+    if (!multicallContract) throw new Error('Ethereum batch reader is unavailable');
+
+    for (const addressChunk of chunkArray(candidates, MULTICALL_READ_BATCH_SIZE)) {
+        const calls = addressChunk.flatMap((address) => ([
+            {
+                target: DCULT_ADDRESS,
+                allowFailure: false,
+                callData: dcultInterface.encodeFunctionData('balanceOf', [address]),
+            },
+            {
+                target: DCULT_ADDRESS,
+                allowFailure: true,
+                callData: dcultInterface.encodeFunctionData('delegates', [address]),
+            },
+        ]));
+        const results = await withTimeout(
+            multicallContract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
+            20_000,
+            `dCULT batch state for ${addressChunk.length} holder candidates`,
+        );
+        if (!Array.isArray(results) || results.length !== calls.length) {
+            throw new Error('Ethereum batch reader returned incomplete dCULT state');
+        }
+
+        addressChunk.forEach((address, index) => {
+            const balanceResult = results[index * 2];
+            const delegateResult = results[(index * 2) + 1];
+            if (!balanceResult?.success) {
+                throw new Error(`Unable to verify dCULT balance for ${shortAddress(address)}`);
+            }
+
+            const [balance] = dcultInterface.decodeFunctionResult('balanceOf', balanceResult.returnData);
+            let delegatee = ZERO_ADDRESS;
+            if (delegateResult?.success) {
+                try {
+                    [delegatee] = dcultInterface.decodeFunctionResult('delegates', delegateResult.returnData);
+                } catch {
+                    delegatee = ZERO_ADDRESS;
+                }
+            }
+
+            states.set(address.toLowerCase(), {
+                balance: BigInt(balance.toString()),
+                delegatee: getValidGuardianDelegate(delegatee),
+            });
+        });
+    }
+    return states;
+}
+
+function buildGuardianLedgerFromCurrentStates(states) {
+    const ledger = createHolderSnapshotLedger();
+    for (const [address, state] of states.entries()) {
+        const balance = BigInt(state?.balance || 0);
+        if (balance > 0n) ledger.balances.set(address, balance);
+        const delegatee = getValidGuardianDelegate(state?.delegatee);
+        if (delegatee.toLowerCase() !== ZERO_ADDRESS) ledger.delegates.set(address, delegatee);
+    }
+    return ledger;
 }
 
 function buildHolderLedgerFromIndex(index, blockNumber) {
@@ -7084,14 +7266,35 @@ function getContractGuardianAddress(row) {
 
 async function fetchCultBalances(addresses, blockNumber) {
     const balances = new Map();
-    await mapLimit(addresses, CALL_CONCURRENCY, async (address) => {
+    const candidates = normalizeGuardianCandidateAddresses(addresses);
+    if (!multicallContract) return balances;
+
+    for (const addressChunk of chunkArray(candidates, MULTICALL_READ_BATCH_SIZE)) {
+        const calls = addressChunk.map((address) => ({
+            target: CULT_ADDRESS,
+            allowFailure: true,
+            callData: cultInterface.encodeFunctionData('balanceOf', [address]),
+        }));
         try {
-            const balance = await cultContract.balanceOf(address, { blockTag: blockNumber });
-            balances.set(address.toLowerCase(), balance.toString());
+            const results = await withTimeout(
+                multicallContract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
+                20_000,
+                `CULT batch balances for ${addressChunk.length} wallets`,
+            );
+            addressChunk.forEach((address, index) => {
+                try {
+                    const result = results[index];
+                    if (!result?.success) throw new Error('CULT balance unavailable');
+                    const [balance] = cultInterface.decodeFunctionResult('balanceOf', result.returnData);
+                    balances.set(address.toLowerCase(), balance.toString());
+                } catch {
+                    balances.set(address.toLowerCase(), '0');
+                }
+            });
         } catch {
-            balances.set(address.toLowerCase(), '0');
+            addressChunk.forEach((address) => balances.set(address.toLowerCase(), '0'));
         }
-    });
+    }
     return balances;
 }
 
