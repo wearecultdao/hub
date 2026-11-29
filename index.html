@@ -16,9 +16,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles/dao.css?v=proposal-loader-1">
+    <link rel="stylesheet" href="styles/dao.css?v=notice-cleanup-1">
     <link rel="stylesheet" href="shared/site-nav.css?v=16">
-    <link rel="stylesheet" href="shared/entry.css?v=45">
+    <link rel="stylesheet" href="shared/entry.css?v=46">
     <link rel="stylesheet" href="shared/address-identity.css?v=20">
     <link rel="stylesheet" href="shared/connected-wallet-overview.css?v=12">
     <link rel="stylesheet" href="shared/ethereum-network.css?v=2">
@@ -141,14 +141,9 @@
                 </a>
             </div>
         </section>
-        <div id="reminder-banner" style="display: none;">
-            <p>This is a community-built tool for CULT DAO. (Latest update: <span id="repo-update-date">...</span>)</p>
-            <button id="close-reminder-btn">×</button>
-        </div>
         <canvas id="snap-canvas" width="800" height="60" style="display: none;"></canvas>
         <main id="dapp-content" class="dapp-content">
             <div id="hub-wallet-notices" class="hub-notice-stack" aria-label="Wallet notices" aria-live="polite">
-                <div id="delegation-batch-api-notice" class="batch-api-notice"></div>
                 <div id="top50-notice-container" class="eligibility-notice" style="margin-top: 12px; width: 100%; position: relative; display: none;">
                     <p id="top50-notice" style="margin: 0; padding-right: 25px;"></p>
                     <button id="close-top50-notice-btn" class="notice-close-btn">×</button>
@@ -175,8 +170,8 @@
                   </div>
                   <div id="delegate-section" class="button-group" style="display: none;">
                     <button id="delegate-btn" class="btn" data-requires-ethereum>Delegate (TX)</button>
-                    <button id="sign-delegation-btn" class="btn" style="border-style: dashed;" data-requires-ethereum>Delegate (Sig)</button>
-                    <button id="push-delegates-btn" class="btn" data-requires-ethereum>Push <span id="delegate-counter">0</span> Delegates</button>
+                    <button id="sign-delegation-btn" class="btn" style="display: none; border-style: dashed;" data-requires-ethereum>Delegate (Sig)</button>
+                    <button id="push-delegates-btn" class="btn" style="display: none;" data-requires-ethereum>Push <span id="delegate-counter">0</span> Delegates</button>
                   </div>
                 </div>
             </details>
@@ -368,7 +363,7 @@
                 </section>
             </details>
         </main>
-        <footer class="site-footer"><strong>Community-built for The Many.</strong><nav aria-label="Source links"><a class="footer-primary" href="https://github.com/wearecultdao" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wearecultdao/hub" target="_blank" rel="noopener">Hub</a></nav></footer>
+        <footer class="site-footer"><strong>Community-built for The Many.</strong><nav aria-label="Project links"><a class="footer-primary" href="https://github.com/wearecultdao" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wearecultdao/hub" target="_blank" rel="noopener">Hub</a><a href="https://wearecultdao.github.io/space/" target="_blank" rel="noopener">Space</a></nav></footer>
     </div>
 
     <template id="proposal-template">
@@ -438,14 +433,14 @@
     <script src="shared/delegation-status.js?v=2"></script>
     <script src="shared/governance-live-state.js?v=4"></script>
     <script src="shared/wallet-structural-state.js?v=1"></script>
-    <script src="shared/entry-metrics.js?v=20"></script>
+    <script src="shared/entry-metrics.js?v=21"></script>
     <script src="shared/address-identity.js?v=4"></script>
     <script src="shared/address-identity-ui.js?v=23"></script>
     <script src="shared/network-summary.js?v=1"></script>
     <script src="shared/connected-wallet-overview.js?v=19"></script>
     <script src="shared/ethereum-network.js?v=2"></script>
     <script type="module" src="contracts.js"></script>
-    <script type="module" src="app.js?v=proposal-loader-1"></script>
+    <script type="module" src="app.js?v=notice-cleanup-1"></script>
     <script src="shared/historical-data-updates.js?v=1"></script>
     <script src="shared/header-shell.js?v=7"></script>
     <script src="shared/connected-delegation-probe.js?v=4"></script>

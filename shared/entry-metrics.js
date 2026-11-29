@@ -12,6 +12,9 @@
   const MAIN_BANNERS_KEY = 'cultHubMainBanners:v1';
   const MAIN_BANNERS_DISMISSED_KEY = 'cultHubMainBannersDismissed:v1';
 
+  // Older Hub visits may have cached the retired gasless notice for other sections.
+  const readMainBanners = () => (readJson(MAIN_BANNERS_KEY)?.items || [])
+    .filter((item) => item.id !== 'delegation-batch-api-notice');
   const saveMainBanners = (items) => saveJson(MAIN_BANNERS_KEY, { items, updatedAt: Date.now() });
   const rememberDismissedBanner = (item) => {
     if (!item?.id || !item?.message) return;
@@ -87,7 +90,7 @@
       stack.setAttribute('aria-live', 'polite');
       main.before(stack);
     }
-    const stored = readJson(MAIN_BANNERS_KEY)?.items || [];
+    const stored = readMainBanners();
     const dismissed = readJson(MAIN_BANNERS_DISMISSED_KEY) || {};
     const items = stored.filter((item) => dismissed[item.id] !== item.message);
     stack.replaceChildren();
@@ -104,7 +107,7 @@
       close.textContent = '×';
       close.addEventListener('click', () => {
         rememberDismissedBanner(item);
-        const next = (readJson(MAIN_BANNERS_KEY)?.items || []).filter((entry) => entry.id !== item.id);
+        const next = readMainBanners().filter((entry) => entry.id !== item.id);
         saveMainBanners(next);
         renderSharedMainBanners();
       });
@@ -116,7 +119,7 @@
   const rootBannerStack = document.getElementById('hub-wallet-notices');
   if (rootBannerStack) {
     rootBannerStack.addEventListener('click', (event) => {
-      if (!event.target.closest('.notice-close-btn, .batch-api-close-btn')) return;
+      if (!event.target.closest('.notice-close-btn')) return;
       const banner = event.target.closest('#hub-wallet-notices > *');
       const content = banner?.querySelector(':scope > span, :scope > p');
       rememberDismissedBanner({ id: banner?.id, message: content?.textContent?.trim() || '' });

@@ -21,9 +21,6 @@ const ETH_TO_BURN_PER_PROPOSAL = 2.5;
 const ETH_TO_FUND_PER_PROPOSAL = 13;
 const API_BASE_URL = "https://api.cultdao.io/";
 const BATCH_API_HEALTHCHECK_TIMEOUT_MS = 4500;
-const BATCH_API_UNAVAILABLE_MESSAGE = "Gasless signatures are currently unavailable from this origin. Direct on-chain delegation and CULT Governor voting still work.";
-const NOTICE_AUTOHIDE_MS = 180000;
-const NOTICE_FADE_MS = 3500;
 const INITIAL_PAST_PROPOSAL_COUNT = 10;
 const LOAD_MORE_BATCH_SIZE = 50;
 const PROPOSAL_STATES = { PENDING: 0, ACTIVE: 1, CANCELED: 2, DEFEATED: 3, SUCCEEDED: 4, QUEUED: 5, EXPIRED: 6, EXECUTED: 7 };
@@ -33,8 +30,6 @@ const SUPPORTED_CURRENCIES = {
     cad: 'CAD', chf: 'CHF', btc: 'BTC', eth: 'ETH', xau: 'Gold', xag: 'Silver'
 };
 const DOMPURIFY_CONFIG = { ADD_ATTR: ['target', 'rel'] };
-const REMINDER_BANNER_DISMISSED_KEY = 'reminderBannerDismissedTimestamp';
-const FOURTEEN_DAYS_MS =  14 * 24 * 60 * 60 * 1000; //
 const PROPOSAL_SNAPSHOT_URL = 'governance/proposal-data-snapshot.json?v=2026-08-12';
 const PROPOSAL_CACHE_KEY = 'cultHubProposalData:v1';
 const PROPOSAL_FETCH_CONCURRENCY = 6;
@@ -65,7 +60,6 @@ let alertQueue = [];
 let isAlertShowing = false;
 let isUserGuardian = false;
 let noticeTimeout;
-let batchApiNoticeTimeouts = new WeakMap();
 let openProposalsState = new Set(); 
 let batchApiAvailable = null;
 let batchApiUnavailableReason = '';
@@ -139,57 +133,6 @@ function publishConnectedDelegationReadiness(readiness, delegatee, isGuardian) {
     }
 }
 function isBatchApiAvailable() { return batchApiAvailable === true; }
-function getBatchApiNoticeContent() {
-    return `<span>${BATCH_API_UNAVAILABLE_MESSAGE}</span><button type="button" class="batch-api-close-btn notice-close-btn" aria-label="Dismiss notice">×</button>`;
-}
-function getBatchApiNoticeHtml() {
-    return `<div class="batch-api-notice proposal-batch-api-notice is-visible">${getBatchApiNoticeContent()}</div>`;
-}
-function hideBatchApiNotice(notice, fade = false) {
-    if (!notice) return;
-    const timeoutId = batchApiNoticeTimeouts.get(notice);
-    if (timeoutId) {
-        clearTimeout(timeoutId);
-        batchApiNoticeTimeouts.delete(notice);
-    }
-
-    if (fade) {
-        notice.style.transition = `opacity ${NOTICE_FADE_MS / 1000}s ease-out`;
-        notice.style.opacity = '0';
-        setTimeout(() => {
-            if (notice.style.opacity === '0') {
-                notice.classList.remove('is-visible');
-                notice.style.display = 'none';
-                notice.style.transition = '';
-            }
-        }, NOTICE_FADE_MS + 1500);
-        return;
-    }
-
-    notice.classList.remove('is-visible');
-    notice.style.display = 'none';
-    notice.style.transition = '';
-    notice.style.opacity = '1';
-}
-function showBatchApiNotice(notice) {
-    if (!notice) return;
-    const existingTimeout = batchApiNoticeTimeouts.get(notice);
-    if (existingTimeout) clearTimeout(existingTimeout);
-
-    notice.innerHTML = getBatchApiNoticeContent();
-    notice.style.transition = '';
-    notice.style.opacity = '1';
-    notice.style.display = 'flex';
-    notice.classList.add('is-visible');
-
-    if (notice.id !== 'delegation-batch-api-notice') {
-        const timeoutId = setTimeout(() => hideBatchApiNotice(notice, true), NOTICE_AUTOHIDE_MS);
-        batchApiNoticeTimeouts.set(notice, timeoutId);
-    }
-}
-function showVisibleBatchApiNotices() {
-    document.querySelectorAll('.batch-api-notice').forEach(showBatchApiNotice);
-}
 function getBatchApiErrorReason(error) {
     if (error?.name === 'AbortError') return 'Timed out';
     return error?.message || 'Fetch failed';
@@ -224,10 +167,8 @@ function setDelegationCounter(count) {
 }
 function applyBatchApiAvailabilityToUi() {
     const available = isBatchApiAvailable();
-    const delegationNotice = document.getElementById('delegation-batch-api-notice');
 
     if (!available) {
-        showBatchApiNotice(delegationNotice);
         const signDelegationBtn = document.getElementById('sign-delegation-btn');
         const pushDelegatesBtn = document.getElementById('push-delegates-btn');
         if (signDelegationBtn) signDelegationBtn.style.display = 'none';
@@ -241,7 +182,6 @@ function applyBatchApiAvailabilityToUi() {
             button.style.display = 'none';
         });
     } else {
-        document.querySelectorAll('.batch-api-notice').forEach(notice => hideBatchApiNotice(notice));
         document.querySelectorAll('.vote-for-sig-btn, .vote-against-sig-btn, .push-votes-btn').forEach(button => {
             button.disabled = false;
         });
@@ -296,14 +236,12 @@ async function ensureBatchApiAvailable() {
     if (isBatchApiAvailable()) return true;
 
     applyBatchApiAvailabilityToUi();
-    showCustomAlert(BATCH_API_UNAVAILABLE_MESSAGE);
     return false;
 }
 function formatCurrency(value, currencyCode = 'usd') { return new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode.toUpperCase(), minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value); }
 function formatNumber(num, digits = 2) { return Number(num).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }); }
 function formatBigNumber(numberBN) { return parseFloat(ethers.utils.formatUnits(numberBN, 18)).toLocaleString(undefined, { maximumFractionDigits: 0 }); }
 async function calculateAverageBlockTime() { try { const latestBlock = await provider.getBlock('latest'); const pastBlock = await provider.getBlock(latestBlock.number - 100); if (!latestBlock || !pastBlock) return 12; return (latestBlock.timestamp - pastBlock.timestamp) / 100; } catch (error) { console.error("Error calculating average block time:", error); return 12; } }
-async function fetchAndDisplayRepoUpdate() { try { const response = await fetch('https://api.github.com/repos/wearecultdao/hub'); const data = await response.json(); setMetric('repo-update-date', new Date(data.pushed_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })); } catch (error) { console.error("Failed to fetch GitHub repo update date:", error); setMetric('repo-update-date', 'N/A'); } }
 
 // --- Wallet Tracking Functions ---
 function loadTrackedWallets() { const savedWallets = localStorage.getItem('trackedWallets'); if (savedWallets) { try { trackedWallets = JSON.parse(savedWallets); } catch (e) { console.error("Failed to parse tracked wallets:", e); trackedWallets = []; } } }
@@ -534,7 +472,6 @@ async function updateDelegationStatus() {
               "No CULT yet? Join the revolution — <a href='https://app.uniswap.org/#/swap?outputCurrency=0xF0f9d895ACA5c8678f706FB8216fa22957685A13' target='_blank' rel='noopener noreferrer'>Get CULT on Uniswap</a> to get started.",
               'limeNotice'
             );
-            document.getElementById('reminder-banner').classList.add('limeNotice');
         }
 
         if (isUserGuardian) {
@@ -1336,8 +1273,6 @@ function getProposalActionsHtml(proposal) {
         }
         if (batchApiReady) {
             buttonsHtml += `<button class="btn2 push-votes-btn" style="border-color: var(--color-blue); display: none;" data-requires-ethereum>Push <span class="vote-counter">0</span> Votes</button>`;
-        } else {
-            buttonsHtml += getBatchApiNoticeHtml();
         }
     }
 
@@ -1467,7 +1402,6 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
     });
 
     if (!isActiveList) hydrateProposalGovernanceCards(targetElement);
-    if (!isBatchApiAvailable()) showVisibleBatchApiNotices();
 }
 
 // --- Transaction & Signature Functions ---
@@ -1619,7 +1553,6 @@ async function signVote(proposalId, support) {
         }
         if (isBatchApiTransportError(error)) {
             markBatchApiUnavailable(getBatchApiErrorReason(error));
-            showCustomAlert(BATCH_API_UNAVAILABLE_MESSAGE);
             return;
         }
         showCustomAlert("Vote signature failed: " + (error.message || "User denied. Check console for details."));
@@ -1664,7 +1597,6 @@ async function pushAllVotesForProposal(proposalId) {
         }
         if (isBatchApiTransportError(e)) {
             markBatchApiUnavailable(getBatchApiErrorReason(e));
-            showCustomAlert(BATCH_API_UNAVAILABLE_MESSAGE);
             return;
         }
         const reason = e.reason || e.data?.message || e.message;
@@ -1805,7 +1737,6 @@ async function signDelegation() {
         }
         if (isBatchApiTransportError(error)) {
             markBatchApiUnavailable(getBatchApiErrorReason(error));
-            showCustomAlert(BATCH_API_UNAVAILABLE_MESSAGE);
             return;
         }
         showCustomAlert("Signing failed: " + (error.message || "User denied."));
@@ -1837,7 +1768,6 @@ async function pushAllDelegations() {
     } catch(e) {
         if (isBatchApiTransportError(e)) {
             markBatchApiUnavailable(getBatchApiErrorReason(e));
-            showCustomAlert(BATCH_API_UNAVAILABLE_MESSAGE);
             return;
         }
         showCustomAlert("Failed to push delegations: " + e.message);
@@ -1855,7 +1785,6 @@ function safeAddEventListener(id, event, handler) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-    fetchAndDisplayRepoUpdate();
     setupWalletProviderListeners();
     
     for (const [code, label] of Object.entries(SUPPORTED_CURRENCIES)) {
@@ -1889,12 +1818,6 @@ window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('disclaimer-overlay').style.display = 'none'; 
     });
 
-    safeAddEventListener('close-reminder-btn', 'click', () => {
-        const banner = document.getElementById('reminder-banner');
-        banner.style.display = 'none';
-        localStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, Date.now().toString());
-    });
-    
     safeAddEventListener('close-top50-notice-btn', 'click', () => {
         const noticeContainer = document.getElementById('top50-notice-container');
         if (noticeContainer) {
@@ -1907,12 +1830,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const disclaimerOverlay = document.getElementById('disclaimer-overlay');
     if (disclaimerOverlay && localStorage.getItem('disclaimerAccepted') !== 'true') {
         disclaimerOverlay.style.display = 'flex';
-    } else {
-        const reminderBanner = document.getElementById('reminder-banner');
-        const dismissedTimestamp = localStorage.getItem(REMINDER_BANNER_DISMISSED_KEY);
-        if (reminderBanner && (!dismissedTimestamp || (Date.now() - parseInt(dismissedTimestamp, 10)) > FOURTEEN_DAYS_MS)) {
-            reminderBanner.style.display = 'flex';
-        }
     }
 
     safeAddEventListener('connect-wallet-btn', 'click', () => {
@@ -1979,12 +1896,6 @@ window.addEventListener('DOMContentLoaded', () => {
         const copyAction = e.target.closest('.copy-action');
         if (copyAction && copyAction.dataset.copyAddress) {
             copyTextToClipboard(copyAction.dataset.copyAddress);
-            return;
-        }
-
-        const batchNoticeClose = e.target.closest('.batch-api-close-btn');
-        if (batchNoticeClose) {
-            hideBatchApiNotice(batchNoticeClose.closest('.batch-api-notice'));
             return;
         }
 
@@ -2095,18 +2006,4 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     loadAndApplySavedTheme(); 
-});
-document.addEventListener("DOMContentLoaded", () => {
-  const banner = document.getElementById("reminder-banner");
-
-  if (banner) {
-    setTimeout(() => {
-      banner.style.transition = "opacity 3.5s ease";
-      banner.style.opacity = "0";
-
-      setTimeout(() => {
-        banner.style.display = "none";
-      }, 5000);
-    }, 120000); // 
-  }
 });
