@@ -1642,8 +1642,8 @@ async function submitProposal() {
     if (!ethers.utils.isAddress(investeeWallet)) return showCustomAlert('A valid Investee Wallet address is mandatory.');
     const proposalData = { projectName: document.getElementById('p-projectName').value.trim(), wallet: investeeWallet, shortDescription: document.getElementById('p-shortDescription').value.trim(), socialChannel: document.getElementById('p-socialChannel').value.trim() || "N/A", links: document.getElementById('p-links').value.trim() || "N/A", manifestoOutlinedFit: document.getElementById('p-manifestoOutlinedFit').value.trim() || "N/A", returnModel: document.getElementById('p-returnModel').value.trim() || "N/A", proposedTimeline: document.getElementById('p-proposedTimeline').value.trim() || "N/A", fundsStoredHeldUtilised: document.getElementById('p-fundsStoredHeldUtilised').value.trim() || "N/A", guardianAddress: userAddress };
     const descriptionString = JSON.stringify(proposalData, null, 2);
-    const iface = new ethers.utils.Interface(["function _setInvesteeDetails(address)"]);
-    const calldatas = [iface.encodeFunctionData("_setInvesteeDetails", [investeeWallet])];
+    // The Timelock derives the selector from the signature; encode only the argument.
+    const calldatas = [ethers.utils.defaultAbiCoder.encode(['address'], [investeeWallet])];
     const tx = await sendTransaction(new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, signer), 'propose', [[GOVERNOR_BRAVO_ADDRESS], [0], ["_setInvesteeDetails(address)"], calldatas, descriptionString]);
     if (tx) {
         await tx.wait();
