@@ -7,6 +7,7 @@
 
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
 import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js';
+import { verifiedProposalPayments } from './governance/verified-proposal-payments.js';
 
 // === Imports ===
 import {
@@ -43,8 +44,6 @@ let userDCultBalance = ethers.BigNumber.from(0);
 let canceledSet = new Set();
 let displayedPastProposalsCount = INITIAL_PAST_PROPOSAL_COUNT;
 let executionTxMap = new Map();
-let fundingTxMap = new Map();
-let fallbackFundingTxByRecipient = new Map();
 let proposalMetadataById = new Map();
 let proposalVotingDelay = ethers.BigNumber.from(0);
 let liveProposalIds = new Set();
@@ -552,28 +551,9 @@ async function updateDelegationCounter() {
     }
 }
 
-function getInvesteeWalletFromProposal(proposal) {
-    try {
-        const data = JSON.parse(proposal.description);
-        const investeeWallet = data.wallet || data.investeeWallet;
-        return investeeWallet && ethers.utils.isAddress(investeeWallet) ? investeeWallet.toLowerCase() : null;
-    } catch (error) {
-        return null;
-    }
-}
-
-function getFallbackFundingTxHash(proposal, investeeWallet) {
-    if (!investeeWallet || !ethers.utils.isAddress(investeeWallet)) return undefined;
-    const recipient = investeeWallet.toLowerCase();
-    const fundingHashes = fallbackFundingTxByRecipient.get(recipient) || [];
-    if (fundingHashes.length === 0) return undefined;
-
-    const proposalIdsForRecipient = allProposals
-        .filter(p => getInvesteeWalletFromProposal(p) === recipient)
-        .map(p => Number(p.id))
-        .sort((a, b) => b - a);
-    const proposalIndex = proposalIdsForRecipient.indexOf(Number(proposal.id));
-    return proposalIndex >= 0 ? fundingHashes[proposalIndex] : undefined;
+function getVerifiedFundingTxHash(proposal) {
+    if (proposal.state !== PROPOSAL_STATES.EXECUTED || !proposal.executed || proposal.canceled) return undefined;
+    return verifiedProposalPayments[proposal.id]?.transactionHash;
 }
 
 // --- CURRENCY & METRICS ---
@@ -879,12 +859,6 @@ function applyProposalAuxiliaryData(rawRecord) {
     Object.entries(rawRecord.executionTxByProposal || {}).forEach(([id, hash]) => {
         if (Number(id) > 0) executionTxMap.set(String(id), hash);
     });
-    Object.entries(rawRecord.fundingTxByProposal || {}).forEach(([id, hash]) => {
-        if (Number(id) > 0) fundingTxMap.set(String(id), hash);
-    });
-    Object.entries(rawRecord.fallbackFundingTxByRecipient || {}).forEach(([recipient, hashes]) => {
-        fallbackFundingTxByRecipient.set(recipient.toLowerCase(), Array.from(hashes || []));
-    });
 }
 
 function rebuildProposalIndexes() {
@@ -901,8 +875,6 @@ function rebuildProposalIndexes() {
 
 async function loadProposalFallbackData() {
     executionTxMap = new Map();
-    fundingTxMap = new Map();
-    fallbackFundingTxByRecipient = new Map();
     proposalMetadataById = new Map();
 
     let cachedRecord = null;
@@ -975,9 +947,7 @@ function saveProposalCache(total) {
         updatedAt: Date.now(),
         proposalCount: total,
         proposals: allProposals.filter(proposal => proposal.id <= total).sort((a, b) => a.id - b.id).map(serializeProposal),
-        executionTxByProposal: Object.fromEntries(executionTxMap),
-        fundingTxByProposal: Object.fromEntries(fundingTxMap),
-        fallbackFundingTxByRecipient: Object.fromEntries(fallbackFundingTxByRecipient)
+        executionTxByProposal: Object.fromEntries(executionTxMap)
     };
     try {
         localStorage.setItem(PROPOSAL_CACHE_KEY, JSON.stringify(cacheRecord));
@@ -1299,15 +1269,10 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
         const proposalEl = template.content.cloneNode(true);
         const stateStr = PROPOSAL_STATE_NAMES[proposal.state] || 'Unknown';
         const totalVotes = proposal.forVotes.add(proposal.againstVotes);
-        let proposalTitle = `Proposal #${proposal.id}`, descriptionHtml = '', technicalDetailsHtml = '', fundingTxHash;
+        let proposalTitle = `Proposal #${proposal.id}`, descriptionHtml = '', technicalDetailsHtml = '';
         try {
             const data = JSON.parse(proposal.description);
             if (data.projectName) proposalTitle += `: ${data.projectName}`;
-            const investeeWallet = data.wallet || data.investeeWallet;
-            fundingTxHash = fundingTxMap.get(proposal.id.toString());
-            if (!fundingTxHash && investeeWallet && ethers.utils.isAddress(investeeWallet)) {
-                fundingTxHash = getFallbackFundingTxHash(proposal, investeeWallet);
-            }
             const technicalKeys = new Set(['range', 'rate', 'time', 'checkbox1', 'checkbox2']);
             const mainDetailsParts = [];
             const techDetailsParts = [];
@@ -1354,6 +1319,7 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
             execTxEl.style.display = 'block';
             execTxEl.querySelector('.prop-execution-tx-link').innerHTML = createAddressLink(executionTxHash);
         }
+        const fundingTxHash = getVerifiedFundingTxHash(proposal);
         const fundTxEl = propDiv.querySelector('.prop-funding-tx');
         if (fundingTxHash) {
             fundTxEl.style.display = 'block';
