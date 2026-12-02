@@ -82,6 +82,10 @@ const CACHE_DB_NAME = 'cultWastedVotesCache';
 const CACHE_DB_VERSION = 1;
 const CACHE_DB_STORE = 'caches';
 const STATIC_CACHE_URL = 'historical-cult-governance-data.json';
+const SNAPSHOT_CHECKPOINT_BLOCK = 25432302;
+const SNAPSHOT_INDEX_KEY = 'dcultSnapshotIndex:v1';
+const SNAPSHOT_INDEX_URL = 'dcult-snapshot-checkpoint.json';
+const INCREMENTAL_LOG_CHUNK_SIZE = 10_000;
 const LOCAL_STORAGE_CACHE_LIMIT = 4_500_000;
 const THEME_STORAGE_KEY = 'cultWastedVotesTheme:v2';
 const THEME_SEQUENCE = Object.freeze(['default', 'publish']);
@@ -200,10 +204,8 @@ const delegateAbsenceHeatmapState = {
 const delegateeReliabilityState = {
     scope: 'current',
 };
-let delegateDutyIndexPromise = null;
-let delegateDutyIndexToBlock = 0;
-let holderSnapshotIndexPromise = null;
-let holderSnapshotIndexToBlock = 0;
+let snapshotIndexPromise = null;
+let snapshotIndexToBlock = 0;
 const guardianSnapshotCache = new Map();
 let guardianOverviewPromise = null;
 let guardianOverviewViewMode = 'simple';
@@ -644,9 +646,11 @@ async function initializePublicRpc(options = {}) {
 
 function renderDisconnectedState(message = 'Connect a wallet to scan with your wallet RPC. Public RPC is available from the menu as a fallback.') {
     setStatus(message, message.startsWith('Switch'));
-    setIndexStatus('Idle', '');
-    currentRows = [];
-    renderDashboard([]);
+    const latestCachedId = Math.max(0, ...Object.keys(cache.proposals || {}).map(Number));
+    const scope = el.proposalScope.value;
+    currentRows = getCachedProposalRowsForScope(latestCachedId, scope === 'all' ? latestCachedId : Number(scope) || 20);
+    setIndexStatus(currentRows.length ? 'Cached' : 'Idle', currentRows.length ? 'indexed' : '');
+    renderDashboard(currentRows);
     closeWalletDropdown();
     updateConnectButton();
 }
@@ -712,7 +716,7 @@ async function loadAndRenderProposalWindow() {
     const scope = el.proposalScope.value;
     const targetValidCount = scope === 'all' ? latestProposalId : Math.min(latestProposalId, Number(scope) || 20);
     let rows = getCachedProposalRowsForScope(latestProposalId, targetValidCount);
-    let rowsById = new Map(rows.map((row) => [Number(row.id), row]));
+    const rowsById = new Map(rows.map((row) => [Number(row.id), row]));
 
     if (rows.length) {
         currentRows = rows;
@@ -724,6 +728,7 @@ async function loadAndRenderProposalWindow() {
         setIndexStatus('Indexing...', 'indexing');
     }
 
+    let changed = false;
     for (let proposalId = latestProposalId; proposalId > 0; proposalId -= 1) {
         if (scope !== 'all' && rowsById.size >= targetValidCount && proposalId < getLowestRowId(rowsById)) break;
 
@@ -732,12 +737,10 @@ async function loadAndRenderProposalWindow() {
 
         try {
             const row = await analyzeProposal(proposalId, votingDelay);
-            if (row) rowsById.set(proposalId, row);
-            rows = sortAndLimitRows(rowsById, targetValidCount);
-            rowsById = new Map(rows.map((nextRow) => [Number(nextRow.id), nextRow]));
-            currentRows = rows;
-            renderDashboard(rows);
-            await saveCache(cache);
+            if (row) {
+                rowsById.set(proposalId, row);
+                changed = true;
+            }
         } catch (error) {
             console.warn(`Proposal ${proposalId} skipped`, error);
         }
@@ -746,33 +749,35 @@ async function loadAndRenderProposalWindow() {
     }
 
     rows = sortAndLimitRows(rowsById, targetValidCount);
-
-    if (rows.length) {
-        try {
-            const dutyRows = rows.filter((row) => !hasCachedDelegateDutyMetrics(row));
-            if (dutyRows.length) {
-                setStatus(`${getProviderStatusText()} Building delegatee duty metrics...`);
-                setIndexStatus('Indexing...', 'indexing');
-                await attachDelegateDutyMetrics(dutyRows);
-            }
-
-            const holderRows = rows.filter((row) => !hasCachedHolderSnapshotMetrics(row) || !hasCachedDelegateOwnPower(row));
-            if (holderRows.length) {
-                setStatus(`${getProviderStatusText()} Building holder turnout metrics...`);
-                setIndexStatus('Indexing...', 'indexing');
-                await attachHolderSnapshotMetrics(holderRows);
-            }
-            currentRows = rows;
-            renderDashboard(rows);
-            await saveCache(cache);
-            setStatus(getProviderStatusText());
-        } catch (error) {
-            console.warn('Delegatee duty metrics unavailable', error);
-            setStatus(`${getProviderStatusText()} Delegatee duty metrics paused: ${shortError(error)}`, true);
-        }
+    if (changed) {
+        currentRows = rows;
+        renderDashboard(rows);
     }
 
-    setIndexStatus('Indexed', 'indexed');
+    const snapshotRows = rows.filter((row) => Number(row.proposal.startBlock) <= latestSafeBlock);
+    const errors = [];
+    for (const [label, pending, attach] of [
+        ['Delegatee duty', snapshotRows.filter((row) => !row.scanError && !hasCachedDelegateDutyMetrics(row)), attachDelegateDutyMetrics],
+        ['Holder turnout', snapshotRows.filter((row) => !hasCachedHolderSnapshotMetrics(row) || !hasCachedDelegateOwnPower(row)), attachHolderSnapshotMetrics],
+    ]) {
+        if (!pending.length) continue;
+        setStatus(`${getProviderStatusText()} Updating ${label.toLowerCase()} metrics...`);
+        setIndexStatus('Indexing...', 'indexing');
+        // Index new rows first, even if an older incomplete cache entry needs a wider scan.
+        for (const group of partitionSnapshotRows(pending)) {
+            try {
+                await attach(group);
+            } catch (error) {
+                console.warn(`${label} metrics unavailable`, error);
+                errors.push(`${label}: ${shortError(error)}`);
+            }
+        }
+        changed = true;
+    }
+    if (changed) await saveCache(cache);
+    const incomplete = errors.length || snapshotRows.some((row) => row.scanError);
+    setIndexStatus(incomplete ? 'Some data not indexed' : 'Indexed', incomplete ? 'error' : 'indexed');
+    setStatus(incomplete ? `${getProviderStatusText()} ${errors.join(' · ') || 'Some vote scans did not finish.'}` : getProviderStatusText(), Boolean(incomplete));
     currentRows = rows;
     renderDashboard(rows);
 }
@@ -854,7 +859,6 @@ async function analyzeProposal(proposalId, votingDelay) {
     let voteEvents = previousEvents;
     let scannedToBlock = previousScannedToBlock;
     let scanError = '';
-    let voteScanAdvanced = false;
 
     if (startBlock <= targetToBlock && previousScannedToBlock < targetToBlock) {
         const fromBlock = Math.max(startBlock, previousScannedToBlock + 1);
@@ -863,7 +867,6 @@ async function analyzeProposal(proposalId, votingDelay) {
             const parsedEvents = parseVoteLogsForProposal(voteLogs, proposalId);
             voteEvents = mergeVoteEvents(previousEvents, parsedEvents);
             scannedToBlock = targetToBlock;
-            voteScanAdvanced = true;
         } catch (error) {
             scanError = `Vote log scan paused: ${shortError(error)}`;
         }
@@ -893,10 +896,11 @@ async function analyzeProposal(proposalId, votingDelay) {
         scannedToBlock,
         scanError,
     });
-    row.delegateDutyCachePresent = hasStoredDelegateDutyMetrics(cached);
+    const votesChanged = voteEvents.length !== previousEvents.length;
+    row.delegateDutyCachePresent = !votesChanged && hasStoredDelegateDutyMetrics(cached);
     row.holderMetricsCachePresent = hasStoredHolderSnapshotMetrics(cached);
     row.delegateOwnPowerCachePresent = hasStoredDelegateOwnPower(cached.delegateDuty);
-    row.delegateDutyIndexed = voteScanAdvanced ? false : Boolean(cached.delegateDutyIndexed || row.delegateDutyCachePresent);
+    row.delegateDutyIndexed = !votesChanged && Boolean(cached.delegateDutyIndexed || row.delegateDutyCachePresent);
     row.holderMetricsIndexed = Boolean(cached.holderMetricsIndexed || row.holderMetricsCachePresent);
 
     const cachedRecord = {
@@ -1182,18 +1186,18 @@ async function getSnapshotDataForVoters(voters, blockNumber) {
 
     if (!failed.length) return result;
 
-    const [snapshotBalances, snapshotDelegates, currentData] = await Promise.all([
-        getSnapshotBalancesFromTransferLogs(failed, blockNumber),
-        getSnapshotDelegatesFromLogs(failed, blockNumber),
+    const [snapshotIndex, currentData] = await Promise.all([
+        getHolderSnapshotIndex(blockNumber),
         getCurrentWalletData(failed),
     ]);
+    const snapshot = buildHolderLedgerFromIndex(snapshotIndex, blockNumber);
 
     for (const voter of failed) {
         const key = voter.toLowerCase();
         const current = currentData.get(key) || {};
         result.set(key, {
-            snapshotBalance: snapshotBalances.get(key) || '0',
-            snapshotDelegate: snapshotDelegates.get(key) || ZERO_ADDRESS,
+            snapshotBalance: (snapshot.balances.get(key) || 0n).toString(),
+            snapshotDelegate: ethers.utils.getAddress(snapshot.delegates.get(key) || ZERO_ADDRESS),
             currentBalance: current.currentBalance || '0',
             currentDelegate: current.currentDelegate || ZERO_ADDRESS,
         });
@@ -1223,70 +1227,6 @@ async function getCurrentWalletData(voters) {
         }
     });
     return result;
-}
-
-async function getSnapshotBalancesFromTransferLogs(voters, blockNumber) {
-    const balances = new Map(voters.map((voter) => [voter.toLowerCase(), 0n]));
-    if (blockNumber < DCULT_START_BLOCK) return stringifyBigIntMap(balances);
-
-    for (const voterChunk of chunkArray(voters, ADDRESS_TOPIC_CHUNK_SIZE)) {
-        const topics = voterChunk.map(addressTopic);
-        const [incoming, outgoing] = await Promise.all([
-            getLogsWithSplit({
-                address: DCULT_ADDRESS,
-                topics: [TRANSFER_TOPIC, null, topics],
-                fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-                toBlock: ethers.utils.hexValue(blockNumber),
-            }, HISTORY_LOG_CHUNK_SIZE),
-            getLogsWithSplit({
-                address: DCULT_ADDRESS,
-                topics: [TRANSFER_TOPIC, topics, null],
-                fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-                toBlock: ethers.utils.hexValue(blockNumber),
-            }, HISTORY_LOG_CHUNK_SIZE),
-        ]);
-
-        for (const log of incoming) {
-            if (!log?.topics || log.topics.length < 3 || !log.data) continue;
-            const to = topicToAddress(log.topics[2]).toLowerCase();
-            if (!balances.has(to)) continue;
-            balances.set(to, balances.get(to) + BigInt(log.data));
-        }
-
-        for (const log of outgoing) {
-            if (!log?.topics || log.topics.length < 3 || !log.data) continue;
-            const from = topicToAddress(log.topics[1]).toLowerCase();
-            if (!balances.has(from)) continue;
-            balances.set(from, balances.get(from) - BigInt(log.data));
-        }
-    }
-
-    return stringifyBigIntMap(balances);
-}
-
-async function getSnapshotDelegatesFromLogs(voters, blockNumber) {
-    const delegates = new Map(voters.map((voter) => [voter.toLowerCase(), ZERO_ADDRESS]));
-    if (blockNumber < DCULT_START_BLOCK) return delegates;
-
-    for (const voterChunk of chunkArray(voters, ADDRESS_TOPIC_CHUNK_SIZE)) {
-        const topics = voterChunk.map(addressTopic);
-        const logs = await getLogsWithSplit({
-            address: DCULT_ADDRESS,
-            topics: [DELEGATE_CHANGED_TOPIC, topics],
-            fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-            toBlock: ethers.utils.hexValue(blockNumber),
-        }, HISTORY_LOG_CHUNK_SIZE);
-
-        logs.sort(sortLogsAsc);
-        for (const log of logs) {
-            if (!log?.topics || log.topics.length < 4) continue;
-            const delegator = topicToAddress(log.topics[1]).toLowerCase();
-            const toDelegate = topicToAddress(log.topics[3]);
-            if (delegates.has(delegator)) delegates.set(delegator, toDelegate);
-        }
-    }
-
-    return delegates;
 }
 
 async function getVoteSources(events) {
@@ -1603,22 +1543,22 @@ async function attachDelegateDutyMetrics(rows) {
     if (!snapshotBlocks.length) return;
 
     const maxSnapshotBlock = Math.max(...snapshotBlocks);
-    const index = await getDelegateDutyIndex(maxSnapshotBlock);
-    const ledger = createDelegateDutyLedger();
+    const index = await getHolderSnapshotIndex(maxSnapshotBlock, Math.min(...snapshotBlocks));
+    const ledger = createHolderSnapshotLedger(index.checkpoint);
     const rowsAsc = [...rows].sort((a, b) => Number(a.proposal.startBlock || 0) - Number(b.proposal.startBlock || 0));
     let eventCursor = 0;
 
     for (const row of rowsAsc) {
         const snapshotBlock = Number(row.proposal.startBlock || 0);
         while (eventCursor < index.events.length && index.events[eventCursor].blockNumber <= snapshotBlock) {
-            applyDelegateDutyEvent(ledger, index.events[eventCursor]);
+            applyHolderSnapshotEvent(ledger, index.events[eventCursor]);
             eventCursor += 1;
         }
 
-        row.delegateDuty = summarizeDelegateDutySnapshot(ledger, row.voteEvents);
+        row.delegateDuty = enrichDelegateDutyWithOwnPower(summarizeDelegateDutySnapshot(ledger, row.voteEvents), ledger);
         row.delegateDutyIndexed = true;
         row.delegateDutyCachePresent = true;
-        row.delegateOwnPowerCachePresent = false;
+        row.delegateOwnPowerCachePresent = true;
         const cached = cache.proposals[String(row.id)];
         if (cached) {
             cached.delegateDuty = row.delegateDuty;
@@ -1632,10 +1572,11 @@ async function attachHolderSnapshotMetrics(rows) {
     if (!snapshotBlocks.length) return;
 
     const maxSnapshotBlock = Math.max(...snapshotBlocks);
-    const index = await getHolderSnapshotIndex(maxSnapshotBlock);
-    const ledger = createHolderSnapshotLedger();
+    const index = await getHolderSnapshotIndex(maxSnapshotBlock, Math.min(...snapshotBlocks));
+    const ledger = createHolderSnapshotLedger(index.checkpoint);
     const rowsAsc = [...rows].sort((a, b) => Number(a.proposal.startBlock || 0) - Number(b.proposal.startBlock || 0));
     let eventCursor = 0;
+    let firstError;
 
     for (const row of rowsAsc) {
         const snapshotBlock = Number(row.proposal.startBlock || 0);
@@ -1644,10 +1585,16 @@ async function attachHolderSnapshotMetrics(rows) {
             eventCursor += 1;
         }
 
+        let guardianSnapshot;
+        try {
+            guardianSnapshot = await getGuardianSnapshotMetrics(snapshotBlock, ledger);
+        } catch (error) {
+            firstError ??= error;
+            continue;
+        }
         row.snapshotHolderCount = ledger.holderCount;
         row.snapshotReadyHolderCount = ledger.readyHolderCount;
         row.snapshotReadyDcultSupply = ethers.BigNumber.from(ledger.readyDcultSupply.toString());
-        const guardianSnapshot = await getGuardianSnapshotMetrics(snapshotBlock, ledger);
         row.snapshotGuardianHolderCount = guardianSnapshot.holderCount;
         row.snapshotGuardianReadyHolderCount = guardianSnapshot.readyHolderCount;
         row.snapshotGuardianDcultSupply = guardianSnapshot.dcultSupply;
@@ -1665,10 +1612,11 @@ async function attachHolderSnapshotMetrics(rows) {
             cached.snapshotGuardianReadyHolderCount = row.snapshotGuardianReadyHolderCount;
             cached.snapshotGuardianDcultSupply = row.snapshotGuardianDcultSupply.toString();
             cached.snapshotGuardianReadyDcultSupply = row.snapshotGuardianReadyDcultSupply.toString();
-            cached.delegateDuty = row.delegateDuty;
+            if (hasCachedDelegateDutyMetrics(row)) cached.delegateDuty = row.delegateDuty;
             cached.holderMetricsIndexed = row.holderMetricsIndexed;
         }
     }
+    if (firstError) throw firstError;
 }
 
 function enrichDelegateDutyWithOwnPower(delegateDuty, holderLedger) {
@@ -1729,77 +1677,146 @@ async function getGuardianAddressesAtBlock(blockNumber) {
     if (guardianSnapshotCache.has(block)) return guardianSnapshotCache.get(block);
 
     const promise = fetchGuardianAddressesAtBlock(block).catch((error) => {
-        console.warn(`Unable to fetch guardian snapshot at block ${block}:`, error);
-        return [];
+        guardianSnapshotCache.delete(block);
+        throw error;
     });
     guardianSnapshotCache.set(block, promise);
     return promise;
 }
 
 async function fetchGuardianAddressesAtBlock(blockNumber) {
-    const limit = FALLBACK_GUARDIAN_COUNT;
-    const rows = [];
-    await mapLimit(Array.from({ length: limit }, (_, index) => index), CALL_CONCURRENCY, async (index) => {
+    const read = async (contract) => {
+        const snapshot = await fetchContractGuardianSeats(blockNumber, contract);
+        if (snapshot.failedSlots.length) throw new Error(`Unable to verify ${snapshot.failedSlots.length} Guardian slots at block ${blockNumber}`);
+        return Array.from(new Set(snapshot.rows.map((row) => row.address)));
+    };
+    let firstError;
+    try {
+        return await read(multicallContract);
+    } catch (error) {
+        firstError = error;
+    }
+    // A wallet RPC may support live reads but not state at a past block.
+    for (const rpc of READ_RPCS) {
+        if (providerInfo?.label === rpc.label) continue;
         try {
-            const row = await dcultContract.highestStakerInPool(GUARDIAN_POOL_ID, index, { blockTag: blockNumber });
-            const address = ethers.utils.getAddress(getContractGuardianAddress(row));
-            if (address.toLowerCase() !== ZERO_ADDRESS) rows.push(address);
+            const provider = new ethers.providers.StaticJsonRpcProvider(rpc.url, { chainId: 1, name: 'homestead' });
+            return await read(new ethers.Contract(MULTICALL3_ADDRESS, MULTICALL3_ABI, provider));
         } catch {
-            // Older snapshots or RPCs without archive support can fail per slot.
+            // Keep trying archive-capable providers; do not cache unknown slots as empty.
         }
-    });
-
-    return Array.from(new Set(rows.filter(Boolean).map((address) => ethers.utils.getAddress(address))));
+    }
+    throw firstError;
 }
 
-async function getHolderSnapshotIndex(toBlock) {
-    if (holderSnapshotIndexPromise && holderSnapshotIndexToBlock >= toBlock) return holderSnapshotIndexPromise;
+function partitionSnapshotRows(rows) {
+    const parts = [[], []];
+    for (const row of rows) parts[Number(row.proposal.startBlock) >= SNAPSHOT_CHECKPOINT_BLOCK ? 0 : 1].push(row);
+    return parts.filter((group) => group.length);
+}
 
-    holderSnapshotIndexToBlock = toBlock;
-    const nextPromise = buildHolderSnapshotIndex(toBlock).catch((error) => {
-        if (holderSnapshotIndexPromise === nextPromise) {
-            holderSnapshotIndexPromise = null;
-            holderSnapshotIndexToBlock = 0;
+function isSnapshotCheckpoint(data) {
+    return data?.version === 1 && data.token === DCULT_ADDRESS
+        && data.checkpointBlock === SNAPSHOT_CHECKPOINT_BLOCK
+        && Number.isSafeInteger(data.throughBlock) && data.throughBlock >= data.checkpointBlock
+        && Array.isArray(data.balances) && Array.isArray(data.delegates) && Array.isArray(data.events);
+}
+
+async function getHolderSnapshotIndex(toBlock, firstSnapshotBlock = toBlock) {
+    if (firstSnapshotBlock < SNAPSHOT_CHECKPOINT_BLOCK) {
+        return { events: await readSnapshotEvents(DCULT_START_BLOCK, toBlock) };
+    }
+    if (snapshotIndexPromise && snapshotIndexToBlock >= toBlock) return snapshotIndexPromise;
+
+    const previous = snapshotIndexPromise;
+    snapshotIndexToBlock = toBlock;
+    const next = extendSnapshotIndex(toBlock, previous).catch((error) => {
+        if (snapshotIndexPromise === next) {
+            snapshotIndexPromise = null;
+            snapshotIndexToBlock = 0;
         }
         throw error;
     });
-    holderSnapshotIndexPromise = nextPromise;
-    return nextPromise;
+    snapshotIndexPromise = next;
+    return next;
 }
 
-async function buildHolderSnapshotIndex(toBlock) {
-    const safeToBlock = Math.max(DCULT_START_BLOCK, Number(toBlock || DCULT_START_BLOCK));
+async function extendSnapshotIndex(toBlock, previous) {
+    const inMemory = previous ? await previous : null;
+    let checkpoint = inMemory?.checkpoint || await readCacheFromIndexedDb(SNAPSHOT_INDEX_KEY);
+    let changed = false;
+    if (!isSnapshotCheckpoint(checkpoint)) {
+        const response = await fetch(SNAPSHOT_INDEX_URL, { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`Snapshot checkpoint HTTP ${response.status}`);
+        checkpoint = await response.json();
+        if (!isSnapshotCheckpoint(checkpoint)) throw new Error('Snapshot checkpoint could not be verified');
+        changed = true;
+    }
+
+    if (toBlock > checkpoint.throughBlock) {
+        const delta = await readSnapshotEvents(checkpoint.throughBlock + 1, toBlock);
+        checkpoint = { ...checkpoint, throughBlock: toBlock, events: checkpoint.events.concat(delta.map(encodeSnapshotEvent)) };
+        changed = true;
+    }
+    if (changed) {
+        await writeCacheToIndexedDb(SNAPSHOT_INDEX_KEY, checkpoint).catch((error) => {
+            console.warn('Could not persist the dCULT checkpoint:', error);
+        });
+    }
+    return { checkpoint, events: checkpoint.events.map(decodeSnapshotEvent) };
+}
+
+function encodeSnapshotEvent(event) {
+    return event.type === 'transfer'
+        ? [event.blockNumber, event.from, event.to, event.value.toString()]
+        : [event.blockNumber, event.delegator, event.toDelegate];
+}
+
+function decodeSnapshotEvent([blockNumber, from, to, value]) {
+    return value === undefined
+        ? { blockNumber, type: 'delegate', delegator: from, toDelegate: to }
+        : { blockNumber, type: 'transfer', from, to, value: BigInt(value) };
+}
+
+async function readSnapshotEvents(fromBlock, toBlock) {
+    if (fromBlock > toBlock) return [];
     const [transferLogs, delegateLogs] = await Promise.all([
         getLogsWithSplit({
             address: DCULT_ADDRESS,
             topics: [TRANSFER_TOPIC],
-            fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-            toBlock: ethers.utils.hexValue(safeToBlock),
-        }, HISTORY_LOG_CHUNK_SIZE),
+            fromBlock,
+            toBlock,
+        }, INCREMENTAL_LOG_CHUNK_SIZE),
         getLogsWithSplit({
             address: DCULT_ADDRESS,
             topics: [DELEGATE_CHANGED_TOPIC],
-            fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-            toBlock: ethers.utils.hexValue(safeToBlock),
-        }, HISTORY_LOG_CHUNK_SIZE),
+            fromBlock,
+            toBlock,
+        }, INCREMENTAL_LOG_CHUNK_SIZE),
     ]);
 
-    const events = transferLogs
+    return transferLogs
         .map(parseTransferDutyEvent)
         .concat(delegateLogs.map(parseDelegateDutyEvent))
         .filter(Boolean)
         .sort(sortDutyEventsAsc);
-    return { toBlock: safeToBlock, events };
 }
 
-function createHolderSnapshotLedger() {
-    return {
-        balances: new Map(),
-        delegates: new Map(),
+function createHolderSnapshotLedger(checkpoint) {
+    const ledger = {
+        balances: new Map((checkpoint?.balances || []).map(([address, value]) => [address, BigInt(value)])),
+        delegates: new Map(checkpoint?.delegates || []),
         holderCount: 0,
         readyHolderCount: 0,
         readyDcultSupply: 0n,
     };
+    ledger.holderCount = ledger.balances.size;
+    for (const [address, balance] of ledger.balances) {
+        if (!holderSnapshotHasDelegate(ledger, address)) continue;
+        ledger.readyHolderCount += 1;
+        ledger.readyDcultSupply += balance;
+    }
+    return ledger;
 }
 
 function applyHolderSnapshotEvent(ledger, event) {
@@ -1867,73 +1884,6 @@ function holderSnapshotHasDelegate(ledger, address) {
     return Boolean(delegatee && delegatee !== ZERO_ADDRESS);
 }
 
-async function getDelegateDutyIndex(toBlock) {
-    if (delegateDutyIndexPromise && delegateDutyIndexToBlock >= toBlock) return delegateDutyIndexPromise;
-
-    delegateDutyIndexToBlock = toBlock;
-    delegateDutyIndexPromise = buildDelegateDutyIndex(toBlock).catch((error) => {
-        delegateDutyIndexPromise = null;
-        delegateDutyIndexToBlock = 0;
-        throw error;
-    });
-    return delegateDutyIndexPromise;
-}
-
-async function buildDelegateDutyIndex(toBlock) {
-    const safeToBlock = Math.max(DCULT_START_BLOCK, Number(toBlock || DCULT_START_BLOCK));
-    const delegateLogs = await getLogsWithSplit({
-        address: DCULT_ADDRESS,
-        topics: [DELEGATE_CHANGED_TOPIC],
-        fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-        toBlock: ethers.utils.hexValue(safeToBlock),
-    }, HISTORY_LOG_CHUNK_SIZE);
-
-    const events = [];
-    const delegators = new Set();
-    for (const log of delegateLogs) {
-        const event = parseDelegateDutyEvent(log);
-        if (!event) continue;
-        events.push(event);
-        delegators.add(event.delegator);
-    }
-    events.push(...await getDutyTransferEventsForDelegators(Array.from(delegators), safeToBlock));
-
-    events.sort(sortDutyEventsAsc);
-    return { toBlock: safeToBlock, events };
-}
-
-async function getDutyTransferEventsForDelegators(delegators, toBlock) {
-    const eventsByKey = new Map();
-    if (!delegators.length) return [];
-
-    for (const delegatorChunk of chunkArray(delegators, ADDRESS_TOPIC_CHUNK_SIZE)) {
-        const topics = delegatorChunk.map(addressTopic);
-        const [incoming, outgoing] = await Promise.all([
-            getLogsWithSplit({
-                address: DCULT_ADDRESS,
-                topics: [TRANSFER_TOPIC, null, topics],
-                fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-                toBlock: ethers.utils.hexValue(toBlock),
-            }, HISTORY_LOG_CHUNK_SIZE),
-            getLogsWithSplit({
-                address: DCULT_ADDRESS,
-                topics: [TRANSFER_TOPIC, topics, null],
-                fromBlock: ethers.utils.hexValue(DCULT_START_BLOCK),
-                toBlock: ethers.utils.hexValue(toBlock),
-            }, HISTORY_LOG_CHUNK_SIZE),
-        ]);
-
-        for (const log of incoming.concat(outgoing)) {
-            const key = eventKey(log);
-            if (eventsByKey.has(key)) continue;
-            const event = parseTransferDutyEvent(log);
-            if (event) eventsByKey.set(key, event);
-        }
-    }
-
-    return Array.from(eventsByKey.values());
-}
-
 function parseTransferDutyEvent(log) {
     if (!log?.topics || log.topics.length < 3 || !log.data) return null;
     return {
@@ -1963,39 +1913,6 @@ function sortDutyEventsAsc(a, b) {
     return (a.blockNumber - b.blockNumber)
         || (a.transactionIndex - b.transactionIndex)
         || (a.logIndex - b.logIndex);
-}
-
-function createDelegateDutyLedger() {
-    return {
-        balances: new Map(),
-        delegates: new Map(),
-    };
-}
-
-function applyDelegateDutyEvent(ledger, event) {
-    if (event.type === 'transfer') {
-        moveLedgerBalance(ledger.balances, event.from, -event.value);
-        moveLedgerBalance(ledger.balances, event.to, event.value);
-        return;
-    }
-
-    if (event.type === 'delegate') {
-        if (event.toDelegate === ZERO_ADDRESS) {
-            ledger.delegates.delete(event.delegator);
-        } else {
-            ledger.delegates.set(event.delegator, event.toDelegate);
-        }
-    }
-}
-
-function moveLedgerBalance(balances, address, delta) {
-    if (!address || address === ZERO_ADDRESS || delta === 0n) return;
-    const next = (balances.get(address) || 0n) + delta;
-    if (next <= 0n) {
-        balances.delete(address);
-    } else {
-        balances.set(address, next);
-    }
 }
 
 function summarizeDelegateDutySnapshot(ledger, voteEvents) {
@@ -3774,9 +3691,9 @@ function renderParticipationTrendChart(rows) {
             <div class="source-chart-side">
                 <strong>
                     <span>${latestParticipationLabel}</span>
-                    <span>${formatParticipationTrendValue(latestReadyTotal, mode)} ready / ${formatParticipationTrendValue(latestEligibleTotal, mode)} eligible</span>
-                    <span>${formatParticipationTrendValue(latestTotalStaked, mode)} total staked incl. guardians</span>
-                    <span>${formatDcultBillions(latest.guardianDcult)} guardian dCULT inside total</span>
+                    <span>Ready: ${formatParticipationTrendValue(latestReadyTotal, mode)} / Eligible: ${formatParticipationTrendValue(latestEligibleTotal, mode)}</span>
+                    <span>Total staked incl. guardians: ${formatParticipationTrendValue(latestTotalStaked, mode)}</span>
+                    <span>Guardian dCULT inside total: ${formatParticipationTrendValue(latest.guardianDcult, 'token')}</span>
                 </strong>
                 <div class="chart-mode-toggle" role="group" aria-label="Participation chart mode">
                     <button class="chart-mode-button ${mode === 'token' ? 'is-active' : ''}" type="button" data-participation-chart-mode="token" aria-pressed="${mode === 'token' ? 'true' : 'false'}">Token weight</button>
@@ -3800,14 +3717,16 @@ function getParticipationTrendPoints(rows) {
         .sort((a, b) => Number(a.id || a.proposal?.id || 0) - Number(b.id || b.proposal?.id || 0))
         .map((row) => {
             const duty = normalizeDelegateDuty(row.delegateDuty);
+            const indexed = hasCachedHolderSnapshotMetrics(row);
             const participatingWallets = getParticipatingWalletCount(row, duty);
-            const readyWallets = getEligibleReadyHolderWallets(row);
-            const eligibleWallets = getEligibleHolderWallets(row);
-            const totalStakedWallets = Number(row.snapshotHolderCount || 0);
+            const readyWallets = indexed ? getEligibleReadyHolderWallets(row) : null;
+            const eligibleWallets = indexed ? getEligibleHolderWallets(row) : null;
+            const totalStakedWallets = indexed ? Number(row.snapshotHolderCount || 0) : null;
             const participatingDcult = ethers.BigNumber.from(row.actualTotal || '0');
-            const readyDcult = getEligibleReadyDcultSupply(row);
-            const eligibleDcult = getEligibleDcultSupply(row);
-            const totalStakedDcult = ethers.BigNumber.from(row.snapshotTotalSupply || '0');
+            const readyDcult = indexed ? getEligibleReadyDcultSupply(row) : null;
+            const supply = ethers.BigNumber.from(row.snapshotTotalSupply || '0');
+            const totalStakedDcult = indexed || !supply.isZero() ? supply : null;
+            const eligibleDcult = indexed && totalStakedDcult !== null ? getEligibleDcultSupply(row) : null;
             return {
                 id: String(row.id || row.proposal?.id || ''),
                 title: stripProposalTitlePrefix(row.title || '', row.id || row.proposal?.id || ''),
@@ -3828,7 +3747,7 @@ function getParticipationTrendPoints(rows) {
                 eligibleDcult,
                 totalStakedDcult,
                 totalStakedWallets,
-                guardianDcult: getGuardianDcultSupply(row),
+                guardianDcult: indexed ? getGuardianDcultSupply(row) : null,
             };
         });
     return addParticipationSmoothing(points);
@@ -3840,8 +3759,9 @@ function addParticipationSmoothing(points) {
         const start = Math.max(0, index - PARTICIPATION_SMOOTHING_WINDOW + 1);
         const window = points.slice(start, index + 1);
         const smooth = keys.reduce((acc, key) => {
-            const total = window.reduce((sum, row) => sum.add(row.token?.[key] || '0'), ethers.BigNumber.from(0));
-            acc[key] = avgBigNumber(total, window.length);
+            const known = window.map((row) => row.token?.[key]).filter((value) => value != null);
+            const total = known.reduce((sum, value) => sum.add(value), ethers.BigNumber.from(0));
+            acc[key] = point.token?.[key] == null ? null : avgBigNumber(total, known.length);
             return acc;
         }, {});
         return { ...point, smooth };
@@ -3878,30 +3798,18 @@ function isParticipationTrendSmoothMode(mode = getParticipationTrendMode()) {
 }
 
 function getParticipationTrendPointValue(point, key, mode = getParticipationTrendMode()) {
-    if (isParticipationTrendWalletMode(mode)) {
-        return Number(point?.wallet?.[key] || 0);
-    }
-    if (isParticipationTrendSmoothMode(mode)) {
-        return ethers.BigNumber.from(point?.smooth?.[key] || '0');
-    }
-    return ethers.BigNumber.from(point?.token?.[key] || '0');
+    const walletMode = isParticipationTrendWalletMode(mode);
+    const series = walletMode ? point?.wallet : isParticipationTrendSmoothMode(mode) ? point?.smooth : point?.token;
+    const value = series?.[key];
+    return value == null ? null : walletMode ? Number(value) : ethers.BigNumber.from(value);
 }
 
 function getParticipationTrendValueNumber(value, mode = getParticipationTrendMode()) {
-    return isParticipationTrendWalletMode(mode) ? Number(value || 0) : tokenNumber(value);
-}
-
-function getParticipationTrendVisibleTotal(point, series, mode = getParticipationTrendMode()) {
-    return series.reduce((sum, item) => {
-        if (!isParticipationTrendSeriesVisible(item.key)) return sum;
-        const value = getParticipationTrendPointValue(point, item.key, mode);
-        return isParticipationTrendWalletMode(mode)
-            ? Number(sum || 0) + Number(value || 0)
-            : ethers.BigNumber.from(sum || '0').add(value);
-    }, isParticipationTrendWalletMode(mode) ? 0 : ethers.BigNumber.from(0));
+    return value == null ? null : isParticipationTrendWalletMode(mode) ? Number(value) : tokenNumber(value);
 }
 
 function formatParticipationTrendValue(value, mode = getParticipationTrendMode()) {
+    if (value == null) return 'Not indexed';
     if (isParticipationTrendWalletMode(mode)) {
         return `${formatInteger(value)} wallets`;
     }
@@ -3934,17 +3842,26 @@ function renderParticipationTrendSvg(points, series, mode) {
     const innerHeight = height - pad.top - pad.bottom;
     const visibleSeries = series.filter((item) => isParticipationTrendSeriesVisible(item.key));
     const maxValue = Math.max(...points.map((point) => Math.max(
-        ...visibleSeries.map((item) => getParticipationTrendValueNumber(getParticipationTrendPointValue(point, item.key, mode), mode)),
+        ...visibleSeries.map((item) => getParticipationTrendValueNumber(getParticipationTrendPointValue(point, item.key, mode), mode)).filter((value) => value !== null),
         0,
     )), 1);
     const xFor = (index) => points.length <= 1
         ? pad.left + innerWidth / 2
         : pad.left + (innerWidth * index) / (points.length - 1);
     const yFor = (value) => pad.top + innerHeight - (Number(value || 0) / maxValue) * innerHeight;
-    const linePath = (key) => points.map((point, index) => {
-        const value = getParticipationTrendValueNumber(getParticipationTrendPointValue(point, key, mode), mode);
-        return `${index ? 'L' : 'M'} ${roundSvg(xFor(index))} ${roundSvg(yFor(value))}`;
-    }).join(' ');
+    const linePath = (key) => {
+        let previousWasIndexed = false;
+        return points.map((point, index) => {
+            const value = getParticipationTrendValueNumber(getParticipationTrendPointValue(point, key, mode), mode);
+            if (value === null) {
+                previousWasIndexed = false;
+                return '';
+            }
+            const command = previousWasIndexed ? 'L' : 'M';
+            previousWasIndexed = true;
+            return `${command} ${roundSvg(xFor(index))} ${roundSvg(yFor(value))}`;
+        }).filter(Boolean).join(' ');
+    };
     const gridValues = [maxValue, maxValue / 2, 0];
     const grid = gridValues.map((value) => {
         const y = yFor(value);
@@ -3970,6 +3887,7 @@ function renderParticipationTrendSvg(points, series, mode) {
 
 function makeParticipationHoverBands(points, xMin, xMax, height, innerWidth, mode) {
     if (!points.length) return '';
+    const formatCount = (value) => value == null ? 'Not indexed' : formatInteger(value);
     const widthForPoint = innerWidth / Math.max(points.length, 1);
     return points.map((point, index) => {
         const left = Math.max(xMin, xMin + index * widthForPoint);
@@ -3989,14 +3907,14 @@ function makeParticipationHoverBands(points, xMin, xMax, height, innerWidth, mod
                 data-eligible="${escapeHtml(formatParticipationTrendValue(getParticipationTrendPointValue(point, 'eligible', mode), mode))}"
                 data-total-staked="${escapeHtml(formatParticipationTrendValue(getParticipationTrendPointValue(point, 'totalStaked', mode), mode))}"
                 data-participating-wallets="${escapeHtml(formatInteger(point.wallet.participating))}"
-                data-ready-wallets="${escapeHtml(formatInteger(point.wallet.ready))}"
-                data-eligible-wallets="${escapeHtml(formatInteger(point.wallet.eligible))}"
-                data-total-staked-wallets="${escapeHtml(formatInteger(point.totalStakedWallets))}"
+                data-ready-wallets="${escapeHtml(formatCount(point.wallet.ready))}"
+                data-eligible-wallets="${escapeHtml(formatCount(point.wallet.eligible))}"
+                data-total-staked-wallets="${escapeHtml(formatCount(point.totalStakedWallets))}"
                 data-participating-dcult="${escapeHtml(formatDcultBillions(point.participatingDcult))}"
-                data-ready-dcult="${escapeHtml(formatDcultBillions(point.readyDcult))}"
-                data-eligible-dcult="${escapeHtml(formatDcultBillions(point.eligibleDcult))}"
-                data-total-staked-dcult="${escapeHtml(formatDcultBillions(point.totalStakedDcult))}"
-                data-guardian-dcult="${escapeHtml(formatDcultBillions(point.guardianDcult))}"
+                data-ready-dcult="${escapeHtml(formatParticipationTrendValue(point.readyDcult, 'token'))}"
+                data-eligible-dcult="${escapeHtml(formatParticipationTrendValue(point.eligibleDcult, 'token'))}"
+                data-total-staked-dcult="${escapeHtml(formatParticipationTrendValue(point.totalStakedDcult, 'token'))}"
+                data-guardian-dcult="${escapeHtml(formatParticipationTrendValue(point.guardianDcult, 'token'))}"
             ></rect>
         `;
     }).join('');
@@ -7130,7 +7048,7 @@ function buildGuardianLedgerFromCurrentStates(states) {
 }
 
 function buildHolderLedgerFromIndex(index, blockNumber) {
-    const ledger = createHolderSnapshotLedger();
+    const ledger = createHolderSnapshotLedger(index.checkpoint);
     for (const event of index.events) {
         if (event.blockNumber > blockNumber) break;
         applyHolderSnapshotEvent(ledger, event);
@@ -7215,16 +7133,30 @@ function getTrueTopDcultRows(ledger, limit) {
         }));
 }
 
-async function fetchContractGuardianSeats(blockNumber) {
+async function fetchContractGuardianSeats(blockNumber, contract = multicallContract) {
     const limit = FALLBACK_GUARDIAN_COUNT;
     const rows = [];
     const emptySlots = [];
     const failedSlots = [];
     let thresholdAmount = '0';
 
-    await mapLimit(Array.from({ length: limit }, (_, index) => index), CALL_CONCURRENCY, async (index) => {
+    if (!contract) throw new Error('Ethereum batch reader is unavailable');
+    const calls = Array.from({ length: limit }, (_, index) => ({
+        target: DCULT_ADDRESS,
+        allowFailure: true,
+        callData: dcultInterface.encodeFunctionData('highestStakerInPool', [GUARDIAN_POOL_ID, index]),
+    }));
+    const results = await withTimeout(
+        contract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
+        10_000,
+        `Guardian slots at block ${blockNumber}`,
+    );
+    if (results.length !== calls.length) throw new Error(`Incomplete Guardian slot response at block ${blockNumber}`);
+
+    results.forEach((result, index) => {
         try {
-            const row = await dcultContract.highestStakerInPool(GUARDIAN_POOL_ID, index, { blockTag: blockNumber });
+            if (!result.success) throw new Error('Guardian slot could not be read');
+            const row = dcultInterface.decodeFunctionResult('highestStakerInPool', result.returnData);
             const rawAddress = getContractGuardianAddress(row);
             const address = ethers.utils.getAddress(rawAddress);
             const amount = getContractGuardianAmount(row).toString();
@@ -9165,14 +9097,6 @@ function compareBigNumbersDesc(a, b) {
 function parseRpcNumber(value) {
     if (typeof value === 'number') return value;
     return Number.parseInt(String(value || '0'), 16);
-}
-
-function stringifyBigIntMap(map) {
-    const result = new Map();
-    for (const [key, value] of map.entries()) {
-        result.set(key, (value < 0n ? 0n : value).toString());
-    }
-    return result;
 }
 
 function chunkArray(items, size) {

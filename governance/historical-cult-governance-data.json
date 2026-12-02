@@ -212834,6 +212834,2406 @@
       "snapshotGuardianReadyHolderCount": 13,
       "snapshotGuardianDcultSupply": "933539350694761365855816641503",
       "snapshotGuardianReadyDcultSupply": "143525025281473724863294689252"
+    },
+    "194": {
+      "id": 194,
+      "proposal": {
+        "id": 194,
+        "proposer": "0xf3293ed093FcCf11bcCE2EcecBB2d79d251fD611",
+        "eta": "0",
+        "startBlock": "26506762",
+        "endBlock": "26539262",
+        "forVotes": "3150000000000934651463383793",
+        "againstVotes": "1417914869782173973601125061",
+        "abstainVotes": "0",
+        "canceled": false,
+        "executed": false,
+        "state": 4
+      },
+      "title": "Proposal #194: Burn",
+      "voteEvents": [
+        {
+          "voter": "0x0Fe4C33925c002Df74CDB42810F46420A088dFbb",
+          "proposalId": "194",
+          "support": 0,
+          "votes": "101000000000000000000",
+          "reason": "",
+          "transactionHash": "0x4cb3156ddf0d4db2bc174d92f9ad290b7afd89fb3478afad88c234308b9687e4",
+          "blockNumber": 26508012,
+          "transactionIndex": 85,
+          "logIndex": 146
+        },
+        {
+          "voter": "0x747D488387967eD9E26935F7BE3667235103928d",
+          "proposalId": "194",
+          "support": 0,
+          "votes": "400000000000000000000000000",
+          "reason": "",
+          "transactionHash": "0xb8d83761f1686aefb25c223c86daf7203578e53c96d74924025dc6d2ff0dbd7f",
+          "blockNumber": 26520563,
+          "transactionIndex": 50,
+          "logIndex": 293
+        },
+        {
+          "voter": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+          "proposalId": "194",
+          "support": 0,
+          "votes": "1017914768782173973601125061",
+          "reason": "",
+          "transactionHash": "0xa61e8eff98a81fce4b9491363698546d43e46d562c2f3e4d2fa78eaa811371fe",
+          "blockNumber": 26524280,
+          "transactionIndex": 137,
+          "logIndex": 434
+        },
+        {
+          "voter": "0x24788664CD9b13F735ee153b8B503902d9d4E00f",
+          "proposalId": "194",
+          "support": 1,
+          "votes": "3150000000000934651463383793",
+          "reason": "",
+          "transactionHash": "0xeb58cbc86697d4c4a89251bed4ce1088a0cc6f52f3e64fad6c82d9e2a0567c04",
+          "blockNumber": 26539060,
+          "transactionIndex": 75,
+          "logIndex": 83
+        }
+      ],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "648981644594567118142149501118",
+      "scannedToBlock": 26539262,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 14,
+        "votedDelegateCount": 1,
+        "absentDelegateCount": 13,
+        "activeDelegatorCount": 19,
+        "votedDelegatorCount": 1,
+        "absentDelegatorCount": 18,
+        "activeDelegatedPower": "44593083289163799445240346459",
+        "votedDelegatedPower": "968929476384982696861636275",
+        "absentDelegatedPower": "43624153812778816748378710184",
+        "votedDelegates": [
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": 0,
+            "votes": "1017914768782173973601125061",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          }
+        ],
+        "absentDelegates": [
+          {
+            "delegatee": "0x7144716bbaa7D366411eA4d876fC90829B0f23da",
+            "delegatedPower": "11545240535256685155073953529",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xd1a227E7d34a2e427209E4819a9EA70285b52BA3",
+                "balance": "11545240535256685155073953529"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11545240535256685155073953529"
+          },
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "3004314161395052158485594529",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              },
+              {
+                "delegator": "0x20721971A94Fb22907923c8eA5Aa2a67f9cBFA9e",
+                "balance": "1409872076564500842263997618"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "3004314161395052158485594529"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2779,
+      "snapshotReadyHolderCount": 202,
+      "snapshotReadyDcultSupply": "130177433885066348630101368142",
+      "snapshotGuardianHolderCount": 12,
+      "snapshotGuardianReadyHolderCount": 2,
+      "snapshotGuardianDcultSupply": "213903744043382451262701350875",
+      "snapshotGuardianReadyDcultSupply": "21818964235247746616744554132"
+    },
+    "195": {
+      "id": 195,
+      "proposal": {
+        "id": 195,
+        "proposer": "0x42A36c0DC85F2058Bef24dDA100F2914f27A005f",
+        "eta": "0",
+        "startBlock": "26522432",
+        "endBlock": "26554932",
+        "forVotes": "0",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": true,
+        "executed": false,
+        "state": 2
+      },
+      "title": "Proposal #195: Help us secure the future of CULT",
+      "voteEvents": [],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "609149559182914691474704741401",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 13,
+        "votedDelegateCount": 0,
+        "absentDelegateCount": 13,
+        "activeDelegatorCount": 17,
+        "votedDelegatorCount": 0,
+        "absentDelegatorCount": 17,
+        "activeDelegatedPower": "31637970677342613447902395312",
+        "votedDelegatedPower": "0",
+        "absentDelegatedPower": "31637970677342613447902395312",
+        "votedDelegates": [],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2746,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "112711282589963274384858220479",
+      "snapshotGuardianHolderCount": 15,
+      "snapshotGuardianReadyHolderCount": 6,
+      "snapshotGuardianDcultSupply": "193791649566372489724229406657",
+      "snapshotGuardianReadyDcultSupply": "11269174780295780778587152960"
+    },
+    "196": {
+      "id": 196,
+      "proposal": {
+        "id": 196,
+        "proposer": "0xEF7F9883845bf993Bf63E326387872a7bba2A3f0",
+        "eta": "0",
+        "startBlock": "26522441",
+        "endBlock": "26554941",
+        "forVotes": "0",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": true,
+        "executed": false,
+        "state": 2
+      },
+      "title": "Proposal #196: Help us secure the future of CULT (2 of ...)",
+      "voteEvents": [],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "609149559182914691474704741401",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 13,
+        "votedDelegateCount": 0,
+        "absentDelegateCount": 13,
+        "activeDelegatorCount": 17,
+        "votedDelegatorCount": 0,
+        "absentDelegatorCount": 17,
+        "activeDelegatedPower": "31637970677342613447902395312",
+        "votedDelegatedPower": "0",
+        "absentDelegatedPower": "31637970677342613447902395312",
+        "votedDelegates": [],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2746,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "112711282589963274384858220479",
+      "snapshotGuardianHolderCount": 15,
+      "snapshotGuardianReadyHolderCount": 6,
+      "snapshotGuardianDcultSupply": "193791649566372489724229406657",
+      "snapshotGuardianReadyDcultSupply": "11269174780295780778587152960"
+    },
+    "197": {
+      "id": 197,
+      "proposal": {
+        "id": 197,
+        "proposer": "0xbe98CB6231a9339bAb1428C7B0b1Cb668C4C2602",
+        "eta": "0",
+        "startBlock": "26522458",
+        "endBlock": "26554958",
+        "forVotes": "0",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": true,
+        "executed": false,
+        "state": 2
+      },
+      "title": "Proposal #197: Help us secure the future of CULT (3 of ...)",
+      "voteEvents": [],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "609149559182914691474704741401",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 13,
+        "votedDelegateCount": 0,
+        "absentDelegateCount": 13,
+        "activeDelegatorCount": 17,
+        "votedDelegatorCount": 0,
+        "absentDelegatorCount": 17,
+        "activeDelegatedPower": "31637970677342613447902395312",
+        "votedDelegatedPower": "0",
+        "absentDelegatedPower": "31637970677342613447902395312",
+        "votedDelegates": [],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2746,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "112711282589963274384858220479",
+      "snapshotGuardianHolderCount": 15,
+      "snapshotGuardianReadyHolderCount": 6,
+      "snapshotGuardianDcultSupply": "193791649566372489724229406657",
+      "snapshotGuardianReadyDcultSupply": "11269174780295780778587152960"
+    },
+    "198": {
+      "id": 198,
+      "proposal": {
+        "id": 198,
+        "proposer": "0xEF7F9883845bf993Bf63E326387872a7bba2A3f0",
+        "eta": "0",
+        "startBlock": "26522558",
+        "endBlock": "26555058",
+        "forVotes": "1017914768782173973601125061",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": false,
+        "executed": false,
+        "state": 1
+      },
+      "title": "Proposal #198: Help us secure the future of CULT",
+      "voteEvents": [
+        {
+          "voter": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+          "proposalId": "198",
+          "support": 1,
+          "votes": "1017914768782173973601125061",
+          "reason": "",
+          "transactionHash": "0x5eb1d6e93bc585fbf4acf98c836682e5a5ec04a9e294db4d39e550beb94fe25d",
+          "blockNumber": 26524294,
+          "transactionIndex": 104,
+          "logIndex": 86
+        }
+      ],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "609149559182914691474704741401",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 13,
+        "votedDelegateCount": 1,
+        "absentDelegateCount": 12,
+        "activeDelegatorCount": 17,
+        "votedDelegatorCount": 1,
+        "absentDelegatorCount": 16,
+        "activeDelegatedPower": "31637970677342613447902395312",
+        "votedDelegatedPower": "968929476384982696861636275",
+        "absentDelegatedPower": "30669041200957630751040759037",
+        "votedDelegates": [
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": 1,
+            "votes": "1017914768782173973601125061",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          }
+        ],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2746,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "112711282589963274384858220479",
+      "snapshotGuardianHolderCount": 15,
+      "snapshotGuardianReadyHolderCount": 6,
+      "snapshotGuardianDcultSupply": "193791649566372489724229406657",
+      "snapshotGuardianReadyDcultSupply": "11269174780295780778587152960"
+    },
+    "199": {
+      "id": 199,
+      "proposal": {
+        "id": 199,
+        "proposer": "0x42A36c0DC85F2058Bef24dDA100F2914f27A005f",
+        "eta": "0",
+        "startBlock": "26522593",
+        "endBlock": "26555093",
+        "forVotes": "1017914768782173973601125061",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": false,
+        "executed": false,
+        "state": 1
+      },
+      "title": "Proposal #199: Help us secure the future of CULT (2 of ...)",
+      "voteEvents": [
+        {
+          "voter": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+          "proposalId": "199",
+          "support": 1,
+          "votes": "1017914768782173973601125061",
+          "reason": "",
+          "transactionHash": "0x87634f57021d1877359b8f3c95561e88f9fbbdab3b53b2dc904b53d81721be41",
+          "blockNumber": 26524307,
+          "transactionIndex": 130,
+          "logIndex": 506
+        }
+      ],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "609149559182914691474704741401",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 13,
+        "votedDelegateCount": 1,
+        "absentDelegateCount": 12,
+        "activeDelegatorCount": 17,
+        "votedDelegatorCount": 1,
+        "absentDelegatorCount": 16,
+        "activeDelegatedPower": "31637970677342613447902395312",
+        "votedDelegatedPower": "968929476384982696861636275",
+        "absentDelegatedPower": "30669041200957630751040759037",
+        "votedDelegates": [
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": 1,
+            "votes": "1017914768782173973601125061",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          }
+        ],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2746,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "112711282589963274384858220479",
+      "snapshotGuardianHolderCount": 15,
+      "snapshotGuardianReadyHolderCount": 6,
+      "snapshotGuardianDcultSupply": "193791649566372489724229406657",
+      "snapshotGuardianReadyDcultSupply": "11269174780295780778587152960"
+    },
+    "200": {
+      "id": 200,
+      "proposal": {
+        "id": 200,
+        "proposer": "0xbe98CB6231a9339bAb1428C7B0b1Cb668C4C2602",
+        "eta": "0",
+        "startBlock": "26522599",
+        "endBlock": "26555099",
+        "forVotes": "1017914768782173973601125061",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": false,
+        "executed": false,
+        "state": 1
+      },
+      "title": "Proposal #200: Help us secure the future of CULT (3 of ...)",
+      "voteEvents": [
+        {
+          "voter": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+          "proposalId": "200",
+          "support": 1,
+          "votes": "1017914768782173973601125061",
+          "reason": "",
+          "transactionHash": "0x3060865e818f0760b7d05b81d581198f3de587ebec83970c8eeb51a7aceaa318",
+          "blockNumber": 26524310,
+          "transactionIndex": 61,
+          "logIndex": 136
+        }
+      ],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "609149559182914691474704741401",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 13,
+        "votedDelegateCount": 1,
+        "absentDelegateCount": 12,
+        "activeDelegatorCount": 17,
+        "votedDelegatorCount": 1,
+        "absentDelegatorCount": 16,
+        "activeDelegatedPower": "31637970677342613447902395312",
+        "votedDelegatedPower": "968929476384982696861636275",
+        "absentDelegatedPower": "30669041200957630751040759037",
+        "votedDelegates": [
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": 1,
+            "votes": "1017914768782173973601125061",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          }
+        ],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2746,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "112711282589963274384858220479",
+      "snapshotGuardianHolderCount": 15,
+      "snapshotGuardianReadyHolderCount": 6,
+      "snapshotGuardianDcultSupply": "193791649566372489724229406657",
+      "snapshotGuardianReadyDcultSupply": "11269174780295780778587152960"
+    },
+    "201": {
+      "id": 201,
+      "proposal": {
+        "id": 201,
+        "proposer": "0xf3293ed093FcCf11bcCE2EcecBB2d79d251fD611",
+        "eta": "0",
+        "startBlock": "26539323",
+        "endBlock": "26571823",
+        "forVotes": "1017914768782173973601125061",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": false,
+        "executed": false,
+        "state": 1
+      },
+      "title": "Proposal #201: For stakers",
+      "voteEvents": [
+        {
+          "voter": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+          "proposalId": "201",
+          "support": 1,
+          "votes": "1017914768782173973601125061",
+          "reason": "",
+          "transactionHash": "0x9de66d523db47901e7bc53bfeef9b6c70e81d793cbb4559b38675d874f671d3e",
+          "blockNumber": 26540080,
+          "transactionIndex": 374,
+          "logIndex": 774
+        }
+      ],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "491687712610473781635989866493",
+      "scannedToBlock": 26544756,
+      "scanError": "",
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "updatedAt": 1796242439000,
+      "delegateDuty": {
+        "activeDelegateCount": 14,
+        "votedDelegateCount": 1,
+        "absentDelegateCount": 13,
+        "activeDelegatorCount": 18,
+        "votedDelegatorCount": 1,
+        "absentDelegatorCount": 17,
+        "activeDelegatedPower": "36637970677342613447902395312",
+        "votedDelegatedPower": "968929476384982696861636275",
+        "absentDelegatedPower": "35669041200957630751040759037",
+        "votedDelegates": [
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": 1,
+            "votes": "1017914768782173973601125061",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          }
+        ],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+            "delegatedPower": "5000000000000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xc208F5ca0f4946befA4b23aceC3393B4014f2cdB",
+                "balance": "5000000000000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "5000000000000000000000000000"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2722,
+      "snapshotReadyHolderCount": 196,
+      "snapshotReadyDcultSupply": "141283994595439909699291330129",
+      "snapshotGuardianHolderCount": 18,
+      "snapshotGuardianReadyHolderCount": 11,
+      "snapshotGuardianDcultSupply": "105714470794286042506475055442",
+      "snapshotGuardianReadyDcultSupply": "44408920452478859268941333756"
     }
   },
   "txSources": {
@@ -218873,6 +221273,6 @@
     },
     "updatedAt": 1783537752699
   },
-  "updatedAt": 1783969657299,
-  "exportedAt": 1783971003021
+  "updatedAt": 1796242439000,
+  "exportedAt": 1796242898155
 }
