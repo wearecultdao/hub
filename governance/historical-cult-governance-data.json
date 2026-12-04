@@ -213204,11 +213204,11 @@
       "voteEvents": [],
       "zeroWallets": [],
       "snapshotTotalSupply": "609149559182914691474704741401",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26554932,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 13,
         "votedDelegateCount": 0,
@@ -213487,11 +213487,11 @@
       "voteEvents": [],
       "zeroWallets": [],
       "snapshotTotalSupply": "609149559182914691474704741401",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26554941,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 13,
         "votedDelegateCount": 0,
@@ -213770,11 +213770,11 @@
       "voteEvents": [],
       "zeroWallets": [],
       "snapshotTotalSupply": "609149559182914691474704741401",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26554958,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 13,
         "votedDelegateCount": 0,
@@ -214043,11 +214043,11 @@
         "startBlock": "26522558",
         "endBlock": "26555058",
         "forVotes": "1017914768782173973601125061",
-        "againstVotes": "0",
+        "againstVotes": "9983020226455546956994171004",
         "abstainVotes": "0",
         "canceled": false,
         "executed": false,
-        "state": 1
+        "state": 3
       },
       "title": "Proposal #198: Help us secure the future of CULT",
       "voteEvents": [
@@ -214061,26 +214061,82 @@
           "blockNumber": 26524294,
           "transactionIndex": 104,
           "logIndex": 86
+        },
+        {
+          "voter": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+          "proposalId": "198",
+          "support": 0,
+          "votes": "9983020226455546956994171004",
+          "reason": "",
+          "transactionHash": "0x73677a23d4984704b14c656675e19bd99e577aa45b4b1bf2cda1553c452d17f3",
+          "blockNumber": 26551668,
+          "transactionIndex": 368,
+          "logIndex": 1172
+        },
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "proposalId": "198",
+          "support": 0,
+          "votes": "0",
+          "reason": "",
+          "transactionHash": "0xd1be1102aa01e8b5ea0875010ae0b5fbc57955b041b82866585e072a286cc1a4",
+          "blockNumber": 26552828,
+          "transactionIndex": 130,
+          "logIndex": 137
         }
       ],
-      "zeroWallets": [],
+      "zeroWallets": [
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "support": 0,
+          "transactionHash": "0xd1be1102aa01e8b5ea0875010ae0b5fbc57955b041b82866585e072a286cc1a4",
+          "blockNumber": 26552828,
+          "logIndex": 137,
+          "snapshotBalance": "0",
+          "snapshotDelegate": "0x0000000000000000000000000000000000000000",
+          "currentBalance": "0",
+          "currentDelegate": "0x0000000000000000000000000000000000000000",
+          "source": "Direct"
+        }
+      ],
       "snapshotTotalSupply": "609149559182914691474704741401",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26555058,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 13,
-        "votedDelegateCount": 1,
-        "absentDelegateCount": 12,
+        "votedDelegateCount": 2,
+        "absentDelegateCount": 11,
         "activeDelegatorCount": 17,
-        "votedDelegatorCount": 1,
-        "absentDelegatorCount": 16,
+        "votedDelegatorCount": 3,
+        "absentDelegatorCount": 14,
         "activeDelegatedPower": "31637970677342613447902395312",
-        "votedDelegatedPower": "968929476384982696861636275",
-        "absentDelegatedPower": "30669041200957630751040759037",
+        "votedDelegatedPower": "10951949702840529653855807279",
+        "absentDelegatedPower": "20686020974502083794046588033",
         "votedDelegates": [
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": 0,
+            "votes": "9983020226455546956994171004",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
           {
             "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
             "delegatedPower": "968929476384982696861636275",
@@ -214124,27 +214180,6 @@
             "ownVotingPower": "0",
             "ownDelegate": "0x0000000000000000000000000000000000000000",
             "combinedVotingPower": "11475038826934569516887678050"
-          },
-          {
-            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
-            "delegatedPower": "9983020226455546956994171004",
-            "delegatorCount": 2,
-            "delegators": [
-              {
-                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
-                "balance": "5000000000000000000000000000"
-              },
-              {
-                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
-                "balance": "4983020226455546956994171004"
-              }
-            ],
-            "support": null,
-            "votes": "0",
-            "ownBalance": "0",
-            "ownVotingPower": "0",
-            "ownDelegate": "0x0000000000000000000000000000000000000000",
-            "combinedVotingPower": "9983020226455546956994171004"
           },
           {
             "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
@@ -214339,11 +214374,11 @@
         "startBlock": "26522593",
         "endBlock": "26555093",
         "forVotes": "1017914768782173973601125061",
-        "againstVotes": "0",
+        "againstVotes": "9983020226455546956994171004",
         "abstainVotes": "0",
         "canceled": false,
         "executed": false,
-        "state": 1
+        "state": 3
       },
       "title": "Proposal #199: Help us secure the future of CULT (2 of ...)",
       "voteEvents": [
@@ -214357,26 +214392,82 @@
           "blockNumber": 26524307,
           "transactionIndex": 130,
           "logIndex": 506
+        },
+        {
+          "voter": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+          "proposalId": "199",
+          "support": 0,
+          "votes": "9983020226455546956994171004",
+          "reason": "",
+          "transactionHash": "0xb8ed313a5a719870ddd3ef4ad8051596d4c308664cad27717b96e7c347ca7974",
+          "blockNumber": 26551685,
+          "transactionIndex": 150,
+          "logIndex": 165
+        },
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "proposalId": "199",
+          "support": 0,
+          "votes": "0",
+          "reason": "",
+          "transactionHash": "0x966ee33bda932a46960b0743f5d9fa2c59342a076421e789ac6d89ec8f1073b1",
+          "blockNumber": 26552830,
+          "transactionIndex": 259,
+          "logIndex": 658
         }
       ],
-      "zeroWallets": [],
+      "zeroWallets": [
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "support": 0,
+          "transactionHash": "0x966ee33bda932a46960b0743f5d9fa2c59342a076421e789ac6d89ec8f1073b1",
+          "blockNumber": 26552830,
+          "logIndex": 658,
+          "snapshotBalance": "0",
+          "snapshotDelegate": "0x0000000000000000000000000000000000000000",
+          "currentBalance": "0",
+          "currentDelegate": "0x0000000000000000000000000000000000000000",
+          "source": "Direct"
+        }
+      ],
       "snapshotTotalSupply": "609149559182914691474704741401",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26555093,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 13,
-        "votedDelegateCount": 1,
-        "absentDelegateCount": 12,
+        "votedDelegateCount": 2,
+        "absentDelegateCount": 11,
         "activeDelegatorCount": 17,
-        "votedDelegatorCount": 1,
-        "absentDelegatorCount": 16,
+        "votedDelegatorCount": 3,
+        "absentDelegatorCount": 14,
         "activeDelegatedPower": "31637970677342613447902395312",
-        "votedDelegatedPower": "968929476384982696861636275",
-        "absentDelegatedPower": "30669041200957630751040759037",
+        "votedDelegatedPower": "10951949702840529653855807279",
+        "absentDelegatedPower": "20686020974502083794046588033",
         "votedDelegates": [
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": 0,
+            "votes": "9983020226455546956994171004",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
           {
             "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
             "delegatedPower": "968929476384982696861636275",
@@ -214420,27 +214511,6 @@
             "ownVotingPower": "0",
             "ownDelegate": "0x0000000000000000000000000000000000000000",
             "combinedVotingPower": "11475038826934569516887678050"
-          },
-          {
-            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
-            "delegatedPower": "9983020226455546956994171004",
-            "delegatorCount": 2,
-            "delegators": [
-              {
-                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
-                "balance": "5000000000000000000000000000"
-              },
-              {
-                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
-                "balance": "4983020226455546956994171004"
-              }
-            ],
-            "support": null,
-            "votes": "0",
-            "ownBalance": "0",
-            "ownVotingPower": "0",
-            "ownDelegate": "0x0000000000000000000000000000000000000000",
-            "combinedVotingPower": "9983020226455546956994171004"
           },
           {
             "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
@@ -214635,11 +214705,11 @@
         "startBlock": "26522599",
         "endBlock": "26555099",
         "forVotes": "1017914768782173973601125061",
-        "againstVotes": "0",
+        "againstVotes": "9983020226455546956994171004",
         "abstainVotes": "0",
         "canceled": false,
         "executed": false,
-        "state": 1
+        "state": 3
       },
       "title": "Proposal #200: Help us secure the future of CULT (3 of ...)",
       "voteEvents": [
@@ -214653,26 +214723,82 @@
           "blockNumber": 26524310,
           "transactionIndex": 61,
           "logIndex": 136
+        },
+        {
+          "voter": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+          "proposalId": "200",
+          "support": 0,
+          "votes": "9983020226455546956994171004",
+          "reason": "",
+          "transactionHash": "0x6012c57705dbea45e065cc6c63a5146c6ab647d78813a91e5803c15f79450867",
+          "blockNumber": 26551697,
+          "transactionIndex": 242,
+          "logIndex": 459
+        },
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "proposalId": "200",
+          "support": 0,
+          "votes": "0",
+          "reason": "",
+          "transactionHash": "0xe7841b4327c96fbf06a5edbb4ef98715cd7ee40362c3df35f41981b079ad2411",
+          "blockNumber": 26552832,
+          "transactionIndex": 163,
+          "logIndex": 255
         }
       ],
-      "zeroWallets": [],
+      "zeroWallets": [
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "support": 0,
+          "transactionHash": "0xe7841b4327c96fbf06a5edbb4ef98715cd7ee40362c3df35f41981b079ad2411",
+          "blockNumber": 26552832,
+          "logIndex": 255,
+          "snapshotBalance": "0",
+          "snapshotDelegate": "0x0000000000000000000000000000000000000000",
+          "currentBalance": "0",
+          "currentDelegate": "0x0000000000000000000000000000000000000000",
+          "source": "Direct"
+        }
+      ],
       "snapshotTotalSupply": "609149559182914691474704741401",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26555099,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 13,
-        "votedDelegateCount": 1,
-        "absentDelegateCount": 12,
+        "votedDelegateCount": 2,
+        "absentDelegateCount": 11,
         "activeDelegatorCount": 17,
-        "votedDelegatorCount": 1,
-        "absentDelegatorCount": 16,
+        "votedDelegatorCount": 3,
+        "absentDelegatorCount": 14,
         "activeDelegatedPower": "31637970677342613447902395312",
-        "votedDelegatedPower": "968929476384982696861636275",
-        "absentDelegatedPower": "30669041200957630751040759037",
+        "votedDelegatedPower": "10951949702840529653855807279",
+        "absentDelegatedPower": "20686020974502083794046588033",
         "votedDelegates": [
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": 0,
+            "votes": "9983020226455546956994171004",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
           {
             "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
             "delegatedPower": "968929476384982696861636275",
@@ -214716,27 +214842,6 @@
             "ownVotingPower": "0",
             "ownDelegate": "0x0000000000000000000000000000000000000000",
             "combinedVotingPower": "11475038826934569516887678050"
-          },
-          {
-            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
-            "delegatedPower": "9983020226455546956994171004",
-            "delegatorCount": 2,
-            "delegators": [
-              {
-                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
-                "balance": "5000000000000000000000000000"
-              },
-              {
-                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
-                "balance": "4983020226455546956994171004"
-              }
-            ],
-            "support": null,
-            "votes": "0",
-            "ownBalance": "0",
-            "ownVotingPower": "0",
-            "ownDelegate": "0x0000000000000000000000000000000000000000",
-            "combinedVotingPower": "9983020226455546956994171004"
           },
           {
             "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
@@ -214931,7 +215036,7 @@
         "startBlock": "26539323",
         "endBlock": "26571823",
         "forVotes": "1017914768782173973601125061",
-        "againstVotes": "0",
+        "againstVotes": "14983020226455546956994171004",
         "abstainVotes": "0",
         "canceled": false,
         "executed": false,
@@ -214949,26 +215054,86 @@
           "blockNumber": 26540080,
           "transactionIndex": 374,
           "logIndex": 774
+        },
+        {
+          "voter": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+          "proposalId": "201",
+          "support": 0,
+          "votes": "9983020226455546956994171004",
+          "reason": "",
+          "transactionHash": "0x899018a3e82d30e66d5e69d84ed11aaa07495f367e71be21af8115ef2ce101f4",
+          "blockNumber": 26551709,
+          "transactionIndex": 137,
+          "logIndex": 184
+        },
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "proposalId": "201",
+          "support": 0,
+          "votes": "5000000000000000000000000000",
+          "reason": "",
+          "transactionHash": "0x3bbe729d058ea04afac8fc439ee4d8bab3abf4b5af66f74c986e675afd0e6831",
+          "blockNumber": 26552832,
+          "transactionIndex": 164,
+          "logIndex": 256
         }
       ],
       "zeroWallets": [],
       "snapshotTotalSupply": "491687712610473781635989866493",
-      "scannedToBlock": 26544863,
+      "scannedToBlock": 26558118,
       "scanError": "",
       "delegateDutyIndexed": true,
       "holderMetricsIndexed": true,
-      "updatedAt": 1796243735000,
+      "updatedAt": 1796403287000,
       "delegateDuty": {
         "activeDelegateCount": 14,
-        "votedDelegateCount": 1,
-        "absentDelegateCount": 13,
+        "votedDelegateCount": 3,
+        "absentDelegateCount": 11,
         "activeDelegatorCount": 18,
-        "votedDelegatorCount": 1,
-        "absentDelegatorCount": 17,
+        "votedDelegatorCount": 4,
+        "absentDelegatorCount": 14,
         "activeDelegatedPower": "36637970677342613447902395312",
-        "votedDelegatedPower": "968929476384982696861636275",
-        "absentDelegatedPower": "35669041200957630751040759037",
+        "votedDelegatedPower": "15951949702840529653855807279",
+        "absentDelegatedPower": "20686020974502083794046588033",
         "votedDelegates": [
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": 0,
+            "votes": "9983020226455546956994171004",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+            "delegatedPower": "5000000000000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xc208F5ca0f4946befA4b23aceC3393B4014f2cdB",
+                "balance": "5000000000000000000000000000"
+              }
+            ],
+            "support": 0,
+            "votes": "5000000000000000000000000000",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "5000000000000000000000000000"
+          },
           {
             "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
             "delegatedPower": "968929476384982696861636275",
@@ -215014,27 +215179,6 @@
             "combinedVotingPower": "11475038826934569516887678050"
           },
           {
-            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
-            "delegatedPower": "9983020226455546956994171004",
-            "delegatorCount": 2,
-            "delegators": [
-              {
-                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
-                "balance": "5000000000000000000000000000"
-              },
-              {
-                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
-                "balance": "4983020226455546956994171004"
-              }
-            ],
-            "support": null,
-            "votes": "0",
-            "ownBalance": "0",
-            "ownVotingPower": "0",
-            "ownDelegate": "0x0000000000000000000000000000000000000000",
-            "combinedVotingPower": "9983020226455546956994171004"
-          },
-          {
             "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
             "delegatedPower": "6739056033024588555120409492",
             "delegatorCount": 1,
@@ -215050,23 +215194,6 @@
             "ownVotingPower": "0",
             "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
             "combinedVotingPower": "6739056033024588555120409492"
-          },
-          {
-            "delegatee": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
-            "delegatedPower": "5000000000000000000000000000",
-            "delegatorCount": 1,
-            "delegators": [
-              {
-                "delegator": "0xc208F5ca0f4946befA4b23aceC3393B4014f2cdB",
-                "balance": "5000000000000000000000000000"
-              }
-            ],
-            "support": null,
-            "votes": "0",
-            "ownBalance": "0",
-            "ownVotingPower": "0",
-            "ownDelegate": "0x0000000000000000000000000000000000000000",
-            "combinedVotingPower": "5000000000000000000000000000"
           },
           {
             "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
@@ -215233,6 +215360,330 @@
       "snapshotGuardianHolderCount": 18,
       "snapshotGuardianReadyHolderCount": 11,
       "snapshotGuardianDcultSupply": "105714470794286042506475055442",
+      "snapshotGuardianReadyDcultSupply": "44408920452478859268941333756"
+    },
+    "202": {
+      "id": 202,
+      "proposal": {
+        "id": 202,
+        "proposer": "0xc208F5ca0f4946befA4b23aceC3393B4014f2cdB",
+        "eta": "0",
+        "startBlock": "26548157",
+        "endBlock": "26580657",
+        "forVotes": "14983020226455546956994171004",
+        "againstVotes": "0",
+        "abstainVotes": "0",
+        "canceled": false,
+        "executed": false,
+        "state": 1
+      },
+      "title": "Proposal #202: Burn the Treasury Allocation",
+      "voteEvents": [
+        {
+          "voter": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+          "proposalId": "202",
+          "support": 1,
+          "votes": "9983020226455546956994171004",
+          "reason": "",
+          "transactionHash": "0x7c72279544d1ad9ac775ee25a70f1a1da2d56ce50b03aafe18e4de3065ff4297",
+          "blockNumber": 26551713,
+          "transactionIndex": 237,
+          "logIndex": 613
+        },
+        {
+          "voter": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+          "proposalId": "202",
+          "support": 1,
+          "votes": "5000000000000000000000000000",
+          "reason": "",
+          "transactionHash": "0xbf7870dd85ceb8d522cd8c0a41cb1afc09a1141b0fe6f1103fe3f7026e5e3140",
+          "blockNumber": 26552803,
+          "transactionIndex": 355,
+          "logIndex": 163
+        }
+      ],
+      "zeroWallets": [],
+      "snapshotTotalSupply": "494985474798147276406140772062",
+      "scannedToBlock": 26558118,
+      "scanError": "",
+      "updatedAt": 1796403287000,
+      "delegateDutyIndexed": true,
+      "holderMetricsIndexed": true,
+      "delegateDuty": {
+        "activeDelegateCount": 14,
+        "votedDelegateCount": 2,
+        "absentDelegateCount": 12,
+        "activeDelegatorCount": 18,
+        "votedDelegatorCount": 3,
+        "absentDelegatorCount": 15,
+        "activeDelegatedPower": "36637970677342613447902395312",
+        "votedDelegatedPower": "14983020226455546956994171004",
+        "absentDelegatedPower": "21654950450887066490908224308",
+        "votedDelegates": [
+          {
+            "delegatee": "0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662",
+            "delegatedPower": "9983020226455546956994171004",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
+                "balance": "5000000000000000000000000000"
+              },
+              {
+                "delegator": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
+                "balance": "4983020226455546956994171004"
+              }
+            ],
+            "support": 1,
+            "votes": "9983020226455546956994171004",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "9983020226455546956994171004"
+          },
+          {
+            "delegatee": "0xa7b0DeCD3EA9AdD08F659e7905ea21632442dda0",
+            "delegatedPower": "5000000000000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xc208F5ca0f4946befA4b23aceC3393B4014f2cdB",
+                "balance": "5000000000000000000000000000"
+              }
+            ],
+            "support": 1,
+            "votes": "5000000000000000000000000000",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "5000000000000000000000000000"
+          }
+        ],
+        "absentDelegates": [
+          {
+            "delegatee": "0xD5797e5Fd1194501D424693486b188bDfF03b529",
+            "delegatedPower": "11475038826934569516887678050",
+            "delegatorCount": 3,
+            "delegators": [
+              {
+                "delegator": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
+                "balance": "10028817960320002255018122391"
+              },
+              {
+                "delegator": "0x6050F993b8706c5b9096cDe3dc34143048989C20",
+                "balance": "1383341589941678434814210175"
+              },
+              {
+                "delegator": "0x659023A52340CcDC27515C64CD0e1D1637bb4e74",
+                "balance": "62879276672888827055345484"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "11475038826934569516887678050"
+          },
+          {
+            "delegatee": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "delegatedPower": "6739056033024588555120409492",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xe626E25d699D49493652eEF814552c7a79155310",
+                "balance": "6739056033024588555120409492"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0xe5e1e9c58DB4ECaB40fD46D7aC3578b74c1D0921",
+            "combinedVotingPower": "6739056033024588555120409492"
+          },
+          {
+            "delegatee": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "delegatedPower": "1594442084830551316221596911",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
+                "balance": "1594442084830551316221596911"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0D902Ba5Bd33Db0B88566DE982Dc5868fB2DD1E1",
+            "combinedVotingPower": "1594442084830551316221596911"
+          },
+          {
+            "delegatee": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "delegatedPower": "968929476384982696861636275",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x80307C86b40b95f803BDbb667f42C7E31329afA5",
+                "balance": "968929476384982696861636275"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "48985292397191276739488786",
+            "ownVotingPower": "48985292397191276739488786",
+            "ownDelegate": "0x36B03F1618dc72550715268B2fE9f4BE17e8d514",
+            "combinedVotingPower": "1017914768782173973601125061"
+          },
+          {
+            "delegatee": "0xFab388546711BcE2A7E200B2FA924B47476B185e",
+            "delegatedPower": "556701225842005422435447027",
+            "delegatorCount": 2,
+            "delegators": [
+              {
+                "delegator": "0x39eC45d1445d9bDCd3A04238464b9F486C6Ac748",
+                "balance": "380735742749125422435447027"
+              },
+              {
+                "delegator": "0xA2ae08AC7792A2faebebBF1BC9e81B14b9963B19",
+                "balance": "175965483092880000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "556701225842005422435447027"
+          },
+          {
+            "delegatee": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "delegatedPower": "137253614426697552744681457",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x38fCA18b6205E0544CEEb10FCfF6d8c975edCaED",
+                "balance": "137253614426697552744681457"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "160945448003072145500499676",
+            "ownVotingPower": "160945448003072145500499676",
+            "ownDelegate": "0xf5e2166f75A5882DF12B645483061b1AdfE16F45",
+            "combinedVotingPower": "298199062429769698245181133"
+          },
+          {
+            "delegatee": "0x6aE623c61dF9004F9174df34436fc4E5e885be6d",
+            "delegatedPower": "108047607078054666579825605",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x4c3bA458D8a2E6fA5EB98F28b1ADb1F919765a11",
+                "balance": "108047607078054666579825605"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "108047607078054666579825605"
+          },
+          {
+            "delegatee": "0x5b63FBf39Cf8a29B4CE1f7973a3682Be02cC1167",
+            "delegatedPower": "33362374425504049716565120",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x88792cDc06af7EBc1163477B9bB23356532c8257",
+                "balance": "33362374425504049716565120"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "7102588129628034341632525",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "33362374425504049716565120"
+          },
+          {
+            "delegatee": "0x8924d93129ef8825d898862DAf9A0F205d35AB3b",
+            "delegatedPower": "30402389872452930870231367",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x694b4FeDd6ECf918c0AC5fc3563B9957Fb1864b0",
+                "balance": "30402389872452930870231367"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x0000000000000000000000000000000000000000",
+            "combinedVotingPower": "30402389872452930870231367"
+          },
+          {
+            "delegatee": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "delegatedPower": "11226712899600000079106515",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0xE0ce84C350531a9d9f0C4D804F758622Ab5D24EC",
+                "balance": "11226712899600000079106515"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "2088986270268249993743481638",
+            "ownVotingPower": "2088986270268249993743481638",
+            "ownDelegate": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
+            "combinedVotingPower": "2100212983167849993822588153"
+          },
+          {
+            "delegatee": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "delegatedPower": "490099168059783391046489",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x939ae61A38111F0E41ACef2328154943B10826A0",
+                "balance": "490099168059783391046489"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "0",
+            "ownVotingPower": "0",
+            "ownDelegate": "0x2595e0D23d9F7db27fB8ED1B19E34f822A0D7e14",
+            "combinedVotingPower": "490099168059783391046489"
+          },
+          {
+            "delegatee": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "delegatedPower": "6000000000000000000",
+            "delegatorCount": 1,
+            "delegators": [
+              {
+                "delegator": "0x3F83714E032EdeCC3E1F1cad5200746C1b92c7F0",
+                "balance": "6000000000000000000"
+              }
+            ],
+            "support": null,
+            "votes": "0",
+            "ownBalance": "267145680364754217731254260",
+            "ownVotingPower": "267145680364754217731254260",
+            "ownDelegate": "0x31555Bfd9BE0A0c432E05Ec4ac34CD9606Cda71E",
+            "combinedVotingPower": "267145686364754217731254260"
+          }
+        ]
+      },
+      "snapshotHolderCount": 2717,
+      "snapshotReadyHolderCount": 195,
+      "snapshotReadyDcultSupply": "141067102900030535062580125867",
+      "snapshotGuardianHolderCount": 20,
+      "snapshotGuardianReadyHolderCount": 11,
+      "snapshotGuardianDcultSupply": "114043119337116093547840624710",
       "snapshotGuardianReadyDcultSupply": "44408920452478859268941333756"
     }
   },
@@ -217981,7 +218432,10 @@
     "0x3d82566acab3b43fc05c8c90ff2fb36af748988138e16694ed5156310274b8b2": "Direct",
     "0x8c6e052350bb5750b33ffcf9b38dbdd54edcc44484f13446dbccc4e6129c5aaf": "Direct",
     "0xb5228c8eb20e2f477dd349c2cf589fb6acd4d4b6897ccc2be213d4516d84be47": "Direct",
-    "0x21be381d07e0737eb7bfe920f2bac672f7c337d946c9513047cc604b16893603": "Direct"
+    "0x21be381d07e0737eb7bfe920f2bac672f7c337d946c9513047cc604b16893603": "Direct",
+    "0xd1be1102aa01e8b5ea0875010ae0b5fbc57955b041b82866585e072a286cc1a4": "Direct",
+    "0x966ee33bda932a46960b0743f5d9fa2c59342a076421e789ac6d89ec8f1073b1": "Direct",
+    "0xe7841b4327c96fbf06a5edbb4ef98715cd7ee40362c3df35f41981b079ad2411": "Direct"
   },
   "blockTimestamps": {
     "14141233": 1644000516,
@@ -220593,45 +221047,30 @@
         "lpSupply": "2495864691066025721467026056873",
         "restSupply": "1723106792574264029081804464203"
       },
-      "26544863": {
-        "block": 26544863,
-        "timestamp": 1796243735,
+      "26558118": {
+        "block": 26558118,
+        "timestamp": 1796403287,
         "totalSupply": "6666666666666000000000000000000",
-        "treasuryBalance": "55375557307940558231414273248",
+        "treasuryBalance": "56194627232153427261585061933",
         "burnedSupply": "1902229137154611569217321962161",
-        "stakedSupply": "512946774899697968854625811718",
-        "lpSupply": "2530303735249362175935107517170",
-        "restSupply": "1665811462054387727761530435703"
+        "stakedSupply": "489488953231308424367213002658",
+        "lpSupply": "2576777574416501076042020116903",
+        "restSupply": "1641976374631425503111859856345"
       }
     },
-    "updatedAt": 1796243735000
+    "updatedAt": 1796403287000
   },
   "guardianOverview": {
     "schema": "guardian-overview-v1",
     "dcult": "0x2d77b594b9bbaed03221f7c63af8c4307432daf1",
     "cult": "0xf0f9d895aca5c8678f706fb8216fa22957685a13",
-    "blockNumber": 26544863,
+    "blockNumber": 26558118,
     "rows": [
       {
-        "wallet": "0xd49B8997AD2247A6b9059e3f7f0F95536c2Aa92f",
+        "wallet": "0x9A5919F0508a1Df283dF89D0B832EE19A977042E",
         "trueRank": 1,
         "contractSeatRank": 1,
         "contractSlotIndex": 49,
-        "stakerSinceBlock": 21891918,
-        "stakerSinceTimestamp": 1740107171,
-        "status": "in_both",
-        "currentDelegate": "0xd49B8997AD2247A6b9059e3f7f0F95536c2Aa92f",
-        "delegationStatus": "self",
-        "dcultBalance": "17698043180536723220616133970",
-        "contractDeposited": "17698043180536723220616133970",
-        "cultBalance": "138855935406587966983343665",
-        "submittedProposalIds": []
-      },
-      {
-        "wallet": "0x9A5919F0508a1Df283dF89D0B832EE19A977042E",
-        "trueRank": 2,
-        "contractSeatRank": 2,
-        "contractSlotIndex": 48,
         "stakerSinceBlock": 14152212,
         "stakerSinceTimestamp": 1644146613,
         "status": "in_both",
@@ -220648,9 +221087,9 @@
       },
       {
         "wallet": "0x6c0172DE23Cc67FB2a2349270D74DBe61008FfBd",
-        "trueRank": 3,
-        "contractSeatRank": 3,
-        "contractSlotIndex": 47,
+        "trueRank": 2,
+        "contractSeatRank": 2,
+        "contractSlotIndex": 48,
         "stakerSinceBlock": 15330023,
         "stakerSinceTimestamp": 1660348151,
         "status": "in_both",
@@ -220666,9 +221105,9 @@
       },
       {
         "wallet": "0x41A20927b58A9190b9eB4eCF6beb8313E53F654B",
-        "trueRank": 4,
-        "contractSeatRank": 4,
-        "contractSlotIndex": 46,
+        "trueRank": 3,
+        "contractSeatRank": 3,
+        "contractSlotIndex": 47,
         "stakerSinceBlock": 17389052,
         "stakerSinceTimestamp": 1685660195,
         "status": "in_both",
@@ -220681,7 +221120,7 @@
       },
       {
         "wallet": "0x93C31a7B5EADE636a26E9A1A606a3eAf51119A85",
-        "trueRank": 5,
+        "trueRank": 4,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14750018,
@@ -220696,9 +221135,9 @@
       },
       {
         "wallet": "0x4Ed6b53fdC2c171C9e525E10FA499EA18B63A2A1",
-        "trueRank": 6,
-        "contractSeatRank": 5,
-        "contractSlotIndex": 45,
+        "trueRank": 5,
+        "contractSeatRank": 4,
+        "contractSlotIndex": 46,
         "stakerSinceBlock": 21895177,
         "stakerSinceTimestamp": 1740146483,
         "status": "in_both",
@@ -220711,9 +221150,9 @@
       },
       {
         "wallet": "0x98aBC54121a9c0674d50d5b4736c46D1A3eD2909",
-        "trueRank": 7,
-        "contractSeatRank": 6,
-        "contractSlotIndex": 44,
+        "trueRank": 6,
+        "contractSeatRank": 5,
+        "contractSlotIndex": 45,
         "stakerSinceBlock": 16035264,
         "stakerSinceTimestamp": 1669237655,
         "status": "in_both",
@@ -220728,7 +221167,7 @@
       },
       {
         "wallet": "0x53D1Ae2675dB3B0B3866f587220133B1799dbC1B",
-        "trueRank": 8,
+        "trueRank": 7,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 15782710,
@@ -220743,7 +221182,7 @@
       },
       {
         "wallet": "0x768F2A7CcdFDe9eBDFd5Cea8B635dd590Cb3A3F1",
-        "trueRank": 9,
+        "trueRank": 8,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14484891,
@@ -220758,7 +221197,7 @@
       },
       {
         "wallet": "0xD28eABD0921f2b29F9A8622D0F044098Ff2B86e0",
-        "trueRank": 10,
+        "trueRank": 9,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14260250,
@@ -220773,9 +221212,9 @@
       },
       {
         "wallet": "0x20d3BcCad6BCA1116ca9e8d4b0d2E89a9AE6847D",
-        "trueRank": 11,
-        "contractSeatRank": 7,
-        "contractSlotIndex": 43,
+        "trueRank": 10,
+        "contractSeatRank": 6,
+        "contractSlotIndex": 44,
         "stakerSinceBlock": 14721044,
         "stakerSinceTimestamp": 1651805996,
         "status": "in_both",
@@ -220788,7 +221227,7 @@
       },
       {
         "wallet": "0x684349855AB3327f3931290DB3a9bb82f48B26b1",
-        "trueRank": 12,
+        "trueRank": 11,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14467797,
@@ -220803,9 +221242,9 @@
       },
       {
         "wallet": "0xf9640b3Fe6F3eF61C540d42f46f39C5f96bFEd72",
-        "trueRank": 13,
-        "contractSeatRank": 8,
-        "contractSlotIndex": 42,
+        "trueRank": 12,
+        "contractSeatRank": 7,
+        "contractSlotIndex": 43,
         "stakerSinceBlock": 15334330,
         "stakerSinceTimestamp": 1660406522,
         "status": "in_both",
@@ -220818,7 +221257,7 @@
       },
       {
         "wallet": "0xE8Ec5CEe980d00974CB6E1EC4bA03896Ae9a4fd2",
-        "trueRank": 14,
+        "trueRank": 13,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 16597134,
@@ -220833,9 +221272,9 @@
       },
       {
         "wallet": "0x2A2b64E9e62BDbc4A3326F544aAB999f06DE0fc9",
-        "trueRank": 15,
-        "contractSeatRank": 9,
-        "contractSlotIndex": 41,
+        "trueRank": 14,
+        "contractSeatRank": 8,
+        "contractSlotIndex": 42,
         "stakerSinceBlock": 26542941,
         "stakerSinceTimestamp": 1796220587,
         "status": "in_both",
@@ -220848,7 +221287,7 @@
       },
       {
         "wallet": "0xe626E25d699D49493652eEF814552c7a79155310",
-        "trueRank": 16,
+        "trueRank": 15,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14481862,
@@ -220863,7 +221302,7 @@
       },
       {
         "wallet": "0x9E2d9ca3d720BA2890046e98d3a6708993d01aa2",
-        "trueRank": 17,
+        "trueRank": 16,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 19638537,
@@ -220878,7 +221317,7 @@
       },
       {
         "wallet": "0x069c0f71121b29fbEc8667d951fA7470aBae3338",
-        "trueRank": 18,
+        "trueRank": 17,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14516023,
@@ -220893,9 +221332,9 @@
       },
       {
         "wallet": "0xc208F5ca0f4946befA4b23aceC3393B4014f2cdB",
-        "trueRank": 19,
-        "contractSeatRank": 10,
-        "contractSlotIndex": 40,
+        "trueRank": 18,
+        "contractSeatRank": 9,
+        "contractSlotIndex": 41,
         "stakerSinceBlock": 26531325,
         "stakerSinceTimestamp": 1796080607,
         "status": "in_both",
@@ -220908,7 +221347,7 @@
       },
       {
         "wallet": "0xDFaBE942287F0c0E894923896F9bf59129b33E3a",
-        "trueRank": 20,
+        "trueRank": 19,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 17389265,
@@ -220923,7 +221362,7 @@
       },
       {
         "wallet": "0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e",
-        "trueRank": 21,
+        "trueRank": 20,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 17389239,
@@ -220938,9 +221377,9 @@
       },
       {
         "wallet": "0xc577E984584c4a6d01561FDdE3BA6217Fdb4AB59",
-        "trueRank": 22,
-        "contractSeatRank": 11,
-        "contractSlotIndex": 39,
+        "trueRank": 21,
+        "contractSeatRank": 10,
+        "contractSlotIndex": 40,
         "stakerSinceBlock": 14507923,
         "stakerSinceTimestamp": 1648918551,
         "status": "in_both",
@@ -220953,7 +221392,7 @@
       },
       {
         "wallet": "0x618D6C2A6cC1Aa17f411e2b2000ee00895334D87",
-        "trueRank": 23,
+        "trueRank": 22,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14785738,
@@ -220968,9 +221407,9 @@
       },
       {
         "wallet": "0xCDC7F8BFEFeD6C06469a176202cfeD6b8287a8f6",
-        "trueRank": 24,
-        "contractSeatRank": 12,
-        "contractSlotIndex": 38,
+        "trueRank": 23,
+        "contractSeatRank": 11,
+        "contractSlotIndex": 39,
         "stakerSinceBlock": 26531273,
         "stakerSinceTimestamp": 1796079983,
         "status": "in_both",
@@ -220983,7 +221422,7 @@
       },
       {
         "wallet": "0x3db1D6848F2Ada4EFD1E3A1cE61C7816A0F857a4",
-        "trueRank": 25,
+        "trueRank": 24,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 15234577,
@@ -220998,9 +221437,9 @@
       },
       {
         "wallet": "0xD728489711d19410320617CbBd97da8F10831ddd",
-        "trueRank": 26,
-        "contractSeatRank": 13,
-        "contractSlotIndex": 37,
+        "trueRank": 25,
+        "contractSeatRank": 12,
+        "contractSlotIndex": 38,
         "stakerSinceBlock": 14145773,
         "stakerSinceTimestamp": 1644060696,
         "status": "in_both",
@@ -221025,7 +221464,7 @@
       },
       {
         "wallet": "0x8893017baF9F2d1075Ac6f034d292A3eA9770f5e",
-        "trueRank": 27,
+        "trueRank": 26,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14591238,
@@ -221040,7 +221479,7 @@
       },
       {
         "wallet": "0xA4Ef5fdEc4F58259f065298d3583B5411dF8c981",
-        "trueRank": 28,
+        "trueRank": 27,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14165605,
@@ -221055,7 +221494,7 @@
       },
       {
         "wallet": "0x5D886F9B0F5eB2d8717f08F74112a7C86A21FcF0",
-        "trueRank": 29,
+        "trueRank": 28,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14604546,
@@ -221070,7 +221509,7 @@
       },
       {
         "wallet": "0x24788664CD9b13F735ee153b8B503902d9d4E00f",
-        "trueRank": 30,
+        "trueRank": 29,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 15383840,
@@ -221085,7 +221524,7 @@
       },
       {
         "wallet": "0xaEF9b28315d51ddFC90bF2790a0d1f9e18ceF746",
-        "trueRank": 31,
+        "trueRank": 30,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 19591138,
@@ -221099,23 +221538,8 @@
         "submittedProposalIds": []
       },
       {
-        "wallet": "0x70dd70960B5eaD725624433Df4e88c481eF0531c",
-        "trueRank": 32,
-        "contractSeatRank": null,
-        "contractSlotIndex": null,
-        "stakerSinceBlock": 17804360,
-        "stakerSinceTimestamp": 1690702067,
-        "status": "true_top_only",
-        "currentDelegate": "0x0000000000000000000000000000000000000000",
-        "delegationStatus": "none",
-        "dcultBalance": "3025572221485146355907935727",
-        "contractDeposited": "0",
-        "cultBalance": "0",
-        "submittedProposalIds": []
-      },
-      {
         "wallet": "0x9818fA02dBFf9F616e01015839f663A06F8fAf0c",
-        "trueRank": 33,
+        "trueRank": 31,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14141233,
@@ -221130,7 +221554,7 @@
       },
       {
         "wallet": "0xA20181f054A1650A32e4976c666Fde18b8EF18d9",
-        "trueRank": 34,
+        "trueRank": 32,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 16949991,
@@ -221145,7 +221569,7 @@
       },
       {
         "wallet": "0x068E850201A39816ae3E98517e03a4f07C9a192E",
-        "trueRank": 35,
+        "trueRank": 33,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14593352,
@@ -221159,23 +221583,8 @@
         "submittedProposalIds": []
       },
       {
-        "wallet": "0xB1f5fF8deA919415d7CcA95C522F2D39d6131a60",
-        "trueRank": 36,
-        "contractSeatRank": null,
-        "contractSlotIndex": null,
-        "stakerSinceBlock": 15191885,
-        "stakerSinceTimestamp": 1658486475,
-        "status": "true_top_only",
-        "currentDelegate": "0x0000000000000000000000000000000000000000",
-        "delegationStatus": "none",
-        "dcultBalance": "2460042566688600904689030509",
-        "contractDeposited": "0",
-        "cultBalance": "0",
-        "submittedProposalIds": []
-      },
-      {
         "wallet": "0x3a7fC0C0Df81DEEd1011412aC54758C55b214A7C",
-        "trueRank": 37,
+        "trueRank": 34,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14469070,
@@ -221190,7 +221599,7 @@
       },
       {
         "wallet": "0x7C83286c9d977c6133c30249943c77162bF20a95",
-        "trueRank": 38,
+        "trueRank": 35,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14771016,
@@ -221205,7 +221614,7 @@
       },
       {
         "wallet": "0x5f8cD5141B44d01c61DBd642C7f111497482523E",
-        "trueRank": 39,
+        "trueRank": 36,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14501292,
@@ -221220,7 +221629,7 @@
       },
       {
         "wallet": "0xeC60D5a3861B4C6880bC3D30cF7CC9c42AAB24A1",
-        "trueRank": 40,
+        "trueRank": 37,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14511033,
@@ -221235,7 +221644,7 @@
       },
       {
         "wallet": "0x4a15969e2ea8b3094E15304f15252f31676AC10e",
-        "trueRank": 41,
+        "trueRank": 38,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14594339,
@@ -221250,7 +221659,7 @@
       },
       {
         "wallet": "0x5E6F441543CDe73681Bb5E066464E3c658918ea7",
-        "trueRank": 42,
+        "trueRank": 39,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 17044668,
@@ -221265,7 +221674,7 @@
       },
       {
         "wallet": "0xe58bEDbBB296F5A7c8ED1c2177Ed0B28274C3942",
-        "trueRank": 43,
+        "trueRank": 40,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14687226,
@@ -221280,7 +221689,7 @@
       },
       {
         "wallet": "0xa5a44cc05B14c1266A5f68881262c2ca84F8FC9c",
-        "trueRank": 44,
+        "trueRank": 41,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14483071,
@@ -221295,7 +221704,7 @@
       },
       {
         "wallet": "0x9FD57F8ebE421957676CE75C612974a89cA17330",
-        "trueRank": 45,
+        "trueRank": 42,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 17678459,
@@ -221310,7 +221719,7 @@
       },
       {
         "wallet": "0x56C3f121034409527c72e31f473CDbB4bD202525",
-        "trueRank": 46,
+        "trueRank": 43,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 22976083,
@@ -221325,7 +221734,7 @@
       },
       {
         "wallet": "0x99611Cd42B6281a9cbDee97F9E4bff51a8B1c5cC",
-        "trueRank": 47,
+        "trueRank": 44,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14386201,
@@ -221340,7 +221749,7 @@
       },
       {
         "wallet": "0x5c64D4A19072f56B7C17755CB4567f0Cc190f67f",
-        "trueRank": 48,
+        "trueRank": 45,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 15200615,
@@ -221355,7 +221764,7 @@
       },
       {
         "wallet": "0x36D00DD95955298E930FEacb105DaB57990b8B86",
-        "trueRank": 49,
+        "trueRank": 46,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 14950319,
@@ -221370,7 +221779,7 @@
       },
       {
         "wallet": "0xd1E4F2277b45c9f158263c4e3E7bdc6a5f211029",
-        "trueRank": 50,
+        "trueRank": 47,
         "contractSeatRank": null,
         "contractSlotIndex": null,
         "stakerSinceBlock": 15943657,
@@ -221384,18 +221793,63 @@
         "submittedProposalIds": []
       },
       {
-        "wallet": "0xBCDb3eB01e3E48F875DFB2E1A579806ef71B192E",
+        "wallet": "0x0B5658E4Bb125beBcc9a13c9781E7446cB32b657",
+        "trueRank": 48,
+        "contractSeatRank": null,
+        "contractSlotIndex": null,
+        "stakerSinceBlock": null,
+        "stakerSinceTimestamp": 0,
+        "status": "true_top_only",
+        "currentDelegate": "0x0000000000000000000000000000000000000000",
+        "delegationStatus": "none",
+        "dcultBalance": "1524959642267919597831698127",
+        "contractDeposited": "0",
+        "cultBalance": "0",
+        "submittedProposalIds": []
+      },
+      {
+        "wallet": "0x12A90ec604Dd85B09832b935D4E0Bef45F49c456",
+        "trueRank": 49,
+        "contractSeatRank": 13,
+        "contractSlotIndex": 37,
+        "stakerSinceBlock": null,
+        "stakerSinceTimestamp": 0,
+        "status": "in_both",
+        "currentDelegate": "0x0000000000000000000000000000000000000000",
+        "delegationStatus": "none",
+        "dcultBalance": "1514051380556945134695159155",
+        "contractDeposited": "1514051380556945134695159155",
+        "cultBalance": "0",
+        "submittedProposalIds": []
+      },
+      {
+        "wallet": "0xE36c74845081eD4BCAf1c89ffeA0dF364C8c1c1a",
+        "trueRank": 50,
+        "contractSeatRank": null,
+        "contractSlotIndex": null,
+        "stakerSinceBlock": null,
+        "stakerSinceTimestamp": 0,
+        "status": "true_top_only",
+        "currentDelegate": "0x0000000000000000000000000000000000000000",
+        "delegationStatus": "none",
+        "dcultBalance": "1500000000000000000000000000",
+        "contractDeposited": "0",
+        "cultBalance": "0",
+        "submittedProposalIds": []
+      },
+      {
+        "wallet": "0xb07D1c51117b5cEC7A1612ff057A12c9B3f945f7",
         "trueRank": null,
         "contractSeatRank": 14,
         "contractSlotIndex": 36,
-        "stakerSinceBlock": 25927092,
-        "stakerSinceTimestamp": 1788803579,
+        "stakerSinceBlock": null,
+        "stakerSinceTimestamp": 0,
         "status": "contract_only",
-        "currentDelegate": "0x0000000000000000000000000000000000000000",
-        "delegationStatus": "none",
-        "dcultBalance": "1526236855612152560740108177",
-        "contractDeposited": "1526236855612152560740108177",
-        "cultBalance": "0",
+        "currentDelegate": "0xb07D1c51117b5cEC7A1612ff057A12c9B3f945f7",
+        "delegationStatus": "self",
+        "dcultBalance": "1000000000000000000000000000",
+        "contractDeposited": "1000000000000000000000000000",
+        "cultBalance": "217904534147673074192427890",
         "submittedProposalIds": []
       },
       {
@@ -221473,7 +221927,9 @@
         "dcultBalance": "99000000000000000000",
         "contractDeposited": "99000000000000000000",
         "cultBalance": "399000169808814000000",
-        "submittedProposalIds": []
+        "submittedProposalIds": [
+          200
+        ]
       },
       {
         "wallet": "0x42A36c0DC85F2058Bef24dDA100F2914f27A005f",
@@ -221488,7 +221944,9 @@
         "dcultBalance": "6020120724347840000",
         "contractDeposited": "6020120724347840000",
         "cultBalance": "4000008698579044268",
-        "submittedProposalIds": []
+        "submittedProposalIds": [
+          199
+        ]
       },
       {
         "wallet": "0xEF7F9883845bf993Bf63E326387872a7bba2A3f0",
@@ -221503,7 +221961,9 @@
         "dcultBalance": "2000000000000000000",
         "contractDeposited": "2000000000000000000",
         "cultBalance": "7000015594687000000",
-        "submittedProposalIds": []
+        "submittedProposalIds": [
+          198
+        ]
       }
     ],
     "summary": {
@@ -221549,8 +222009,8 @@
       "contractFailedSlots": [],
       "contractThresholdDcult": "0"
     },
-    "updatedAt": 1796243735000
+    "updatedAt": 1796403287000
   },
-  "updatedAt": 1796243735000,
-  "exportedAt": 1796243916648
+  "updatedAt": 1796403287000,
+  "exportedAt": 1796404246363
 }

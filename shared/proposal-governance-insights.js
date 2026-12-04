@@ -1,3 +1,5 @@
+import { createProposalVoteIndex, hasCompleteProposalVoteIndex } from './proposal-vote-index.js';
+
 // Proposal-level governance analysis shared with the Hub's Past Proposals cards.
 
 const DATA_URL = 'governance/historical-cult-governance-data.json';
@@ -17,23 +19,47 @@ const expandedDelegatees = new Set();
 const revealedCards = new Set();
 let datasetPromise;
 let dataset;
+let voteIndex;
+let visibilityObserver;
+let refreshTimer;
+let refreshRunning = false;
+const observedCards = new Set();
+const recordsById = new Map();
+const proposalWindows = new WeakMap();
+const retryAfter = new Map();
+const RETRY_MS = 30_000;
 
-export function hydrateProposalGovernanceCards(root = document) {
+export function hydrateProposalGovernanceCards(root = document, proposals = []) {
+    const windows = new Map(proposals.map(proposal => [String(proposal.id), proposal]));
     const cards = root.matches?.('.proposal.has-governance-insights')
         ? [root]
         : Array.from(root.querySelectorAll?.('.proposal.has-governance-insights') || []);
-    cards.forEach((card) => bindCardSections(card, String(card.dataset.proposalId || '')));
+    cards.forEach((card) => {
+        const id = String(card.dataset.proposalId || '');
+        if (windows.has(id)) proposalWindows.set(card, windows.get(id));
+        bindCardSections(card, id);
+    });
 
-    return loadDataset()
-        .then(() => {
-            cards.forEach(hydrateCard);
-        })
-        .catch((error) => {
-            console.warn('Unable to load proposal governance insights:', error);
-            for (const card of cards) {
-                renderUnavailable(card);
+    return loadDataset().then(() => {
+        if (!visibilityObserver && typeof IntersectionObserver === 'function') {
+            visibilityObserver = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting)) scheduleVoteRefresh();
+            });
+        }
+        for (const card of observedCards) {
+            if (card.isConnected) continue;
+            visibilityObserver.unobserve(card);
+            observedCards.delete(card);
+        }
+        cards.forEach(card => {
+            hydrateCard(card);
+            if (visibilityObserver && !hasCompleteProposalVoteIndex(recordsById.get(card.dataset.proposalId))) {
+                visibilityObserver.observe(card);
+                observedCards.add(card);
             }
         });
+        scheduleVoteRefresh();
+    });
 }
 
 function loadDataset() {
@@ -43,13 +69,75 @@ function loadDataset() {
             if (!response.ok) throw new Error(`Historical governance data returned ${response.status}`);
             return response.json();
         })
-        .then(buildDataset);
+        .catch(error => {
+            console.warn('Unable to load the published governance index:', error);
+            return {};
+        })
+        .then(payload => {
+            for (const row of Object.values(payload?.proposals || {})) recordsById.set(String(row.id || row.proposal?.id), row);
+            return buildDataset();
+        });
     return datasetPromise;
 }
 
-function buildDataset(payload) {
-    const cachedRows = Object.values(payload?.proposals || {});
-    const rows = cachedRows.map(summarizeCachedProposal).sort((a, b) => b.id - a.id);
+function scheduleVoteRefresh(delay = 0) {
+    if (refreshRunning || document.hidden) return;
+    if (refreshTimer !== undefined) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refreshPastProposalVotes, delay);
+}
+
+async function refreshPastProposalVotes() {
+    refreshTimer = undefined;
+    if (refreshRunning || document.hidden) return;
+    const cards = Array.from(document.querySelectorAll('.proposal.has-governance-insights'));
+    const pending = new Map();
+    const now = Date.now();
+    let retryIn = Infinity;
+    for (const card of cards) {
+        if (!card.getClientRects().length) continue;
+        const id = String(card.dataset.proposalId || '');
+        if (hasCompleteProposalVoteIndex(recordsById.get(id))) continue;
+        const proposal = proposalWindows.get(card);
+        if (!proposal) continue;
+        const wait = (retryAfter.get(id) || 0) - now;
+        if (wait > 0) retryIn = Math.min(retryIn, wait);
+        else pending.set(id, proposal);
+    }
+    if (!pending.size) {
+        if (Number.isFinite(retryIn)) scheduleVoteRefresh(retryIn);
+        return;
+    }
+    refreshRunning = true;
+    try {
+        voteIndex ||= createProposalVoteIndex({ ethers });
+        // Keep public RPC traffic bounded even when many cached cards are listed.
+        await Promise.all([...pending].slice(0, 2).map(async ([id, proposal]) => {
+            try {
+                const next = await voteIndex.catchUp(proposal, recordsById.get(id));
+                if (!next) return;
+                recordsById.set(id, next);
+                if (hasCompleteProposalVoteIndex(next)) {
+                    buildDataset();
+                    for (const card of document.querySelectorAll('.proposal.has-governance-insights')) {
+                        if (card.dataset.proposalId === id && observedCards.delete(card)) visibilityObserver.unobserve(card);
+                        if (card.dataset.proposalId === id || openEvidence.has(card.dataset.proposalId)) hydrateCard(card);
+                    }
+                }
+            } catch (error) {
+                console.warn(`Vote evidence for proposal #${id} is not yet indexed:`, error);
+            } finally {
+                retryAfter.set(id, Date.now() + RETRY_MS);
+            }
+        }));
+    } finally {
+        refreshRunning = false;
+        scheduleVoteRefresh();
+    }
+}
+
+function buildDataset() {
+    const rows = [...recordsById.values()].filter(hasCompleteProposalVoteIndex)
+        .map(summarizeCachedProposal).sort((a, b) => b.id - a.id);
     const rowsById = new Map(rows.map((row) => [String(row.id), row]));
     const recurrence = new Map();
     const delegatorDuty = new Map();
@@ -297,6 +385,7 @@ function bindCardSections(card, proposalId) {
         toggle.setAttribute('aria-label', `${revealed ? 'Hide' : 'Show'} proposal sections`);
         if (revealed) revealedCards.add(proposalId);
         else revealedCards.delete(proposalId);
+        if (revealed && dataset) scheduleVoteRefresh();
     };
 
     if (card.dataset.sectionsBound !== 'true') {
@@ -315,13 +404,18 @@ function bindCardSections(card, proposalId) {
 }
 
 function renderUnavailable(card) {
-    const message = '<p class="proposal-insight-empty">No indexed governance analysis is available for this proposal yet.</p>';
+    const message = '<p class="proposal-insight-empty" role="status">Not yet indexed. Checking finalized Ethereum votes…</p>';
+    const icons = card.querySelector('.proposal-impact-icons');
     const donuts = card.querySelector('.proposal-governance-donuts');
+    if (icons) icons.innerHTML = '';
     if (donuts) donuts.innerHTML = '';
     const metrics = card.querySelector('.proposal-governance-metrics-content');
     const evidence = card.querySelector('.proposal-governance-evidence-content');
     if (metrics) metrics.innerHTML = message;
     if (evidence) evidence.innerHTML = message;
+    const evidenceDisclosure = card.querySelector('.proposal-governance-evidence-disclosure');
+    if (evidenceDisclosure) evidenceDisclosure.hidden = false;
+    bindDisclosureState(card, String(card.dataset.proposalId || ''));
 }
 
 function renderGovernanceMetrics(row) {
@@ -874,6 +968,10 @@ function escapeHtml(value) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (dataset && !document.hidden) scheduleVoteRefresh();
+});
 
 document.addEventListener('click', (event) => {
     const donutButton = event.target.closest('[data-proposal-donut]');

@@ -9,10 +9,10 @@
     "governanceHistory": {
       "url": "governance/historical-cult-governance-data.json",
       "version": 6,
-      "updatedAt": 1796243735000,
-      "exportedAt": 1796243916648,
-      "proposalCount": 201,
-      "score": 6045
+      "updatedAt": 1796403287000,
+      "exportedAt": 1796404246363,
+      "proposalCount": 202,
+      "score": 6075
     }
   }
 }

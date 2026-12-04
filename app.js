@@ -6,7 +6,7 @@
 // ============================================================
 
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
-import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js';
+import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js?v=vote-index-1';
 import { verifiedProposalPayments } from './governance/verified-proposal-payments.js';
 
 // === Imports ===
@@ -1367,7 +1367,7 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
         }
     });
 
-    if (!isActiveList) hydrateProposalGovernanceCards(targetElement);
+    if (!isActiveList) hydrateProposalGovernanceCards(targetElement, proposals);
 }
 
 // --- Transaction & Signature Functions ---
