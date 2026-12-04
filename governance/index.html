@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self' https://rpc.mevblocker.io https://cloudflare-eth.com https://ethereum.publicnode.com https://1rpc.io https://eth.drpc.org https://eth.blockscout.com; object-src 'none'; base-uri 'none';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self' https://rpc.mevblocker.io https://cloudflare-eth.com https://ethereum.publicnode.com https://1rpc.io https://eth.drpc.org; object-src 'none'; base-uri 'none';">
     <title>CULT DAO | Analytics</title>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -251,7 +251,7 @@
                         <div class="section-heading">
                             <div>
                                 <h4 id="guardians-overview-title">Guardians Overview</h4>
-                                <p id="guardians-overview-status" class="status-line">Current contract guardian slots compared with verified top-50 dCULT holders.</p>
+                                <p id="guardians-overview-status" class="status-line" role="status">Comparing the top dCULT balances with contract Guardian seats.</p>
                             </div>
                             <button id="refresh-guardians-overview" class="toggle-button" type="button">Refresh Guardians</button>
                         </div>
@@ -412,7 +412,7 @@
     </div>
 
     <script src="../shared/ethereum-network.js?v=2"></script>
-    <script src="app.js?v=incremental-snapshots-1"></script>
+    <script src="app.js?v=on-chain-guardians-1"></script>
     <script src="restore-historical-data.js?v=1"></script>
     <script src="../shared/delegation-status.js?v=2"></script>
     <script src="../shared/governance-live-state.js?v=4"></script>

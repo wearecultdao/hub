@@ -129,3 +129,122 @@ test('the published checkpoint replays the actual #201 snapshot', () => {
         assert.equal(history.proposals[id].delegateDutyIndexed, true);
     }
 });
+
+const ZERO = '0x' + '0'.repeat(40);
+const GUARDIAN_COUNT = 50;
+const MISSING_FROM_HOLDER_FEED = '0x5d886f9b0f5eb2d8717f08f74112a7c86a21fcf0';
+const NEW_HOLDER = '0x' + '1'.repeat(40);
+const MINT = 20_000_000_000n * 10n ** 18n;
+
+function guardianFixture({ error, incremental = false } = {}) {
+    const historical = history.guardianOverview;
+    const target = checkpoint.throughBlock + (incremental ? 1 : 0);
+    const supply = 489488953231308424367213002658n + (incremental ? MINT : 0n);
+    const events = incremental ? [...checkpoint.events, [target, ZERO, NEW_HOLDER, String(MINT)]] : checkpoint.events;
+    const indexedBlocks = [];
+    const blockTags = [];
+    const chainBalances = new Map(historical.rows.map(row => [row.wallet.toLowerCase(), BigInt(row.dcultBalance)]));
+    if (incremental) chainBalances.set(NEW_HOLDER, MINT);
+    const slotSnapshot = {
+        rows: historical.rows.filter(row => row.contractSeatRank).map(row => ({
+            address: row.wallet, seatRank: row.contractSeatRank, slotIndex: row.contractSlotIndex, amount: row.contractDeposited,
+        })),
+        slotsChecked: GUARDIAN_COUNT, emptySlots: historical.summary.contractEmptySlots,
+        failedSlots: error === 'seats' ? [3] : [], thresholdAmount: '0',
+    };
+    const app = load([
+        'buildGuardianOverview', 'fetchVerifiedGuardianSeats', 'verifyGuardianHolderLedger', 'getTrueTopDcultRows', 'getGuardianOverviewStatus',
+        'getGuardianLedgerDelegate', 'getGuardianDelegationStatus', 'sortGuardianOverviewRows', 'getValidGuardianDelegate',
+        'createHolderSnapshotLedger', 'applyHolderSnapshotEvent', 'holderSnapshotHasDelegate', 'buildHolderLedgerFromIndex',
+        'moveHolderSnapshotBalance', 'updateHolderSnapshotDelegate', 'decodeSnapshotEvent',
+    ], {
+        ZERO_ADDRESS: ZERO, DCULT_START_BLOCK: 14093760, FALLBACK_GUARDIAN_COUNT: GUARDIAN_COUNT,
+        GUARDIAN_OVERVIEW_SCHEMA: historical.schema, GUARDIAN_RANKING_SOURCE: 'on-chain-dcult-ledger-v1',
+        DCULT_ADDRESS: checkpoint.token, CULT_ADDRESS: historical.cult, MULTICALL_READ_BATCH_SIZE: 50,
+        cache: {}, normalizeGuardianOverviewCache: () => ({ rows: [] }),
+        getHolderSnapshotIndex: async at => {
+            indexedBlocks.push(at);
+            return { checkpoint: { ...checkpoint, throughBlock: error === 'coverage' ? at - 1 : at }, events: events.map(app.decodeSnapshotEvent) };
+        },
+        fetchContractGuardianSeats: async at => {
+            assert.equal(at, target);
+            return slotSnapshot;
+        },
+        fetchCultBalances: async () => new Map(),
+        getSubmittedProposalsByAddress: () => new Map(),
+        ethers: { utils: { getAddress: address => address.toLowerCase(), isAddress: () => true } },
+        dcultInterface: { encodeFunctionData: (method, args) => [method, args], decodeFunctionResult: (_, result) => [result] },
+        withGuardianBatchReader: read => read({ callStatic: { aggregate3: async (calls, { blockTag }) => {
+            blockTags.push(blockTag);
+            return calls.map(({ callData: [method, [address]] }) => ({
+                success: true,
+                returnData: method === 'totalSupply'
+                    ? supply + (error === 'supply' ? 1n : 0n)
+                    : (chainBalances.get(address) || 0n) + (error === 'balance' && address === MISSING_FROM_HOLDER_FEED ? 1n : 0n),
+            }));
+        } } }),
+        chunkArray: (arr, size) => [arr.slice(0, size), arr.slice(size)].filter(chunk => chunk.length),
+        withTimeout: result => result, shortAddress: String, formatInteger: String,
+    });
+    return { target, indexedBlocks, blockTags, refresh: () => app.buildGuardianOverview(target) };
+}
+
+test('Guardian ranking includes a holder missed by the external feed even with an empty browser cache', async () => {
+    const fixture = guardianFixture();
+    const result = await fixture.refresh();
+    assert.equal(result.rankingSource, 'on-chain-dcult-ledger-v1');
+    assert.equal(result.rows.find(row => row.wallet === MISSING_FROM_HOLDER_FEED).trueRank, 28);
+    assert.equal(result.rows.find(row => row.trueRank === 50).dcultBalance, '1500000000000000000000000000');
+    assert.equal(result.summary.overlap, 13);
+    assert.equal(result.summary.trueTopOnly, 37);
+    assert.equal(result.summary.contractGuardianCount, 21);
+    assert.equal(result.summary.contractOnly, 8);
+    assert.equal(result.summary.contractEmptySlotCount, 29);
+    assert.deepEqual(fixture.indexedBlocks, [fixture.target]);
+    assert.deepEqual(fixture.blockTags, [fixture.target, fixture.target]);
+});
+
+test('a new holder from the incremental logs can enter the verified Guardian ranking', async () => {
+    const fixture = guardianFixture({ incremental: true });
+    const result = await fixture.refresh();
+    assert.equal(result.rows[0].wallet, NEW_HOLDER);
+    assert.equal(result.rows[0].trueRank, 1);
+    assert.equal(result.rows[0].status, 'true_top_only');
+    assert.equal(result.rows.find(row => row.trueRank === 50).dcultBalance, '1514051380556945134695159155');
+});
+
+test('Guardian refresh cannot publish a ranking with mismatched balances, missing coverage or unread seats', async () => {
+    for (const [error, message] of [
+        ['supply', /does not match on-chain total supply/],
+        ['balance', /does not match on-chain balance of/],
+        ['coverage', /does not cover block/],
+        ['seats', /Unable to verify 1 Guardian slots/],
+    ]) {
+        await assert.rejects(guardianFixture({ error }).refresh(), message);
+    }
+});
+
+test('Guardian summary separates ranking and seat coverage and explains the empty threshold', () => {
+    const app = load([
+        'renderGuardianSummaryDonut', 'getGuardianWalletSegmentTitle', 'formatGuardianThresholdGap', 'getLowestTopFiftyDcultBalance',
+    ], {
+        FALLBACK_GUARDIAN_COUNT: GUARDIAN_COUNT,
+        escapeHtml: String, formatInteger: String,
+        formatCountPercent: (part, total) => `${Math.round(part / total * 100)}%`,
+        formatTokenAmount: value => (BigInt(value) / 10n ** 18n).toLocaleString('en-US'),
+        renderProposalMiniDonut: (segments, center) => {
+            assert.deepEqual(Array.from(segments, x => x.value), [13, 37]);
+            return `<svg>${center}</svg>`;
+        },
+    });
+    const { summary, rows } = history.guardianOverview;
+    const html = app.renderGuardianSummaryDonut(summary, rows);
+    assert.match(html, /<svg>13 \/ 50<\/svg>/);
+    assert.match(html, /13 with a Guardian seat · 37 without/);
+    assert.match(html, /21 \/ 50 filled · 29 empty/);
+    assert.match(html, /Seat holders outside top 50<\/span>\s*<strong>8<\/strong>/);
+    assert.match(html, /1,500,000,000 dCULT/);
+    assert.match(html, /<strong>Empty threshold slot<\/strong>/);
+    assert.match(html, /<strong>Not applicable<\/strong>/);
+    assert.doesNotMatch(html, /not indexed/i);
+});

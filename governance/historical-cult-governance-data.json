@@ -221062,6 +221062,7 @@
   },
   "guardianOverview": {
     "schema": "guardian-overview-v1",
+    "rankingSource": "on-chain-dcult-ledger-v1",
     "dcult": "0x2d77b594b9bbaed03221f7c63af8c4307432daf1",
     "cult": "0xf0f9d895aca5c8678f706fb8216fa22957685a13",
     "blockNumber": 26558118,

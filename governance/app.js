@@ -15,8 +15,7 @@ const CULT_START_BLOCK = 14093760;
 const GUARDIAN_POOL_ID = 0;
 const FALLBACK_GUARDIAN_COUNT = 50;
 const GUARDIAN_OVERVIEW_SCHEMA = 'guardian-overview-v1';
-const BLOCKSCOUT_DCULT_HOLDERS_URL = `https://eth.blockscout.com/api/v2/tokens/${DCULT_ADDRESS}/holders`;
-const GUARDIAN_HOLDER_CANDIDATE_PAGES = 2;
+const GUARDIAN_RANKING_SOURCE = 'on-chain-dcult-ledger-v1';
 
 const GOVERNOR_ABI = Object.freeze([
     'function proposalCount() view returns (uint256)',
@@ -348,7 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.proposalTitleSearch.addEventListener('input', handleProposalFilterChange);
     el.showMoreProposals.addEventListener('click', showMoreProposals);
     el.guardiansOverview?.addEventListener('click', handleGuardianOverviewClick);
-    el.refreshGuardiansOverview?.addEventListener('click', () => startGuardianOverviewRefresh({ force: true }));
+    el.refreshGuardiansOverview?.addEventListener('click', () => startGuardianOverviewRefresh());
     el.delegateePowerList.addEventListener('click', handleDelegateePowerListClick);
     el.delegateeReliabilityScatter.addEventListener('click', handleDelegateeReliabilityScatterClick);
     el.delegateeReliabilityScatter.addEventListener('mousemove', handleDelegateeReliabilityScatterPointerMove);
@@ -1685,11 +1684,21 @@ async function getGuardianAddressesAtBlock(blockNumber) {
 }
 
 async function fetchGuardianAddressesAtBlock(blockNumber) {
-    const read = async (contract) => {
+    const snapshot = await fetchVerifiedGuardianSeats(blockNumber);
+    return Array.from(new Set(snapshot.rows.map((row) => row.address)));
+}
+
+async function fetchVerifiedGuardianSeats(blockNumber) {
+    return withGuardianBatchReader(async (contract) => {
         const snapshot = await fetchContractGuardianSeats(blockNumber, contract);
-        if (snapshot.failedSlots.length) throw new Error(`Unable to verify ${snapshot.failedSlots.length} Guardian slots at block ${blockNumber}`);
-        return Array.from(new Set(snapshot.rows.map((row) => row.address)));
-    };
+        if (snapshot.failedSlots.length) {
+            throw new Error(`Unable to verify ${formatInteger(snapshot.failedSlots.length)} Guardian slots at block ${formatInteger(blockNumber)}`);
+        }
+        return snapshot;
+    });
+}
+
+async function withGuardianBatchReader(read) {
     let firstError;
     try {
         return await read(multicallContract);
@@ -6367,10 +6376,14 @@ function renderGuardianOverview(statusOverride = '') {
 
     if (statusOverride) {
         el.guardiansOverviewStatus.textContent = statusOverride;
+    } else if (isBuilding) {
+        el.guardiansOverviewStatus.textContent = 'Checking the full dCULT ranking and Guardian seats at the latest finalized block. Cached rows stay visible while this runs.';
     } else if (hasRows) {
         const blockText = blockNumber ? ` at block ${formatInteger(blockNumber)}` : '';
-        const slotText = getGuardianOverviewSlotSummaryText(guardianCache.summary);
-        el.guardiansOverviewStatus.textContent = `Contract guardian slots compared with verified top-50 dCULT holders${blockText}.${slotText} To update your guardian status, stake some CULT or claim rewards and stake them. Decided proposal submissions use indexed governance data.`;
+        const rankingVerified = guardianCache.rankingSource === GUARDIAN_RANKING_SOURCE;
+        el.guardiansOverviewStatus.textContent = rankingVerified
+            ? `Top dCULT balances and contract Guardian seats verified on-chain${blockText}. Decided proposal submissions use indexed governance data.`
+            : `Showing a cached comparison${blockText}. Refresh Guardians to verify the full on-chain top 50.`;
     } else if (readProvider) {
         el.guardiansOverviewStatus.textContent = 'No guardian overview data yet. Build it once to cache and export it with the historical dataset.';
     } else {
@@ -6434,25 +6447,34 @@ function renderGuardianOverviewHead(viewMode) {
 function renderGuardianSummaryDonut(summary, rows) {
     const inside = Number(summary?.overlap || 0);
     const outside = Number(summary?.trueTopOnly || 0);
-    const total = Number(summary?.trueTopCount || inside + outside || FALLBACK_GUARDIAN_COUNT);
+    const total = Number(summary?.trueTopCount || inside + outside);
+    const slotCount = Number(summary?.contractSlotsChecked || 0);
+    const filledSlots = Number(summary?.contractGuardianCount || 0);
+    const outsideTopSeats = Number(summary?.contractOnly || 0);
+    const emptySlots = Array.isArray(summary?.contractEmptySlots) ? summary.contractEmptySlots : [];
+    const failedSlots = Array.isArray(summary?.contractFailedSlots) ? summary.contractFailedSlots : [];
+    const emptyCount = Number(summary?.contractEmptySlotCount ?? emptySlots.length);
+    const unreadCount = Number(summary?.contractFailedSlotCount ?? failedSlots.length);
+    const seatText = slotCount ? `${formatInteger(filledSlots)} / ${formatInteger(slotCount)} filled` : 'Not available';
+    const seatDetails = `${formatInteger(emptyCount)} empty${unreadCount ? `, ${formatInteger(unreadCount)} unread` : ''}`;
     const lowestTopDcult = getLowestTopFiftyDcultBalance(rows);
     const lowestText = lowestTopDcult
         ? `${formatTokenAmount(lowestTopDcult, 0)} dCULT`
-        : 'not indexed';
-    const thresholdText = summary?.contractThresholdDcult
+        : 'Not available';
+    const thresholdEmpty = emptySlots.includes(0);
+    const thresholdUnread = failedSlots.includes(0);
+    const thresholdText = thresholdEmpty ? 'Empty threshold slot' : !thresholdUnread && summary?.contractThresholdDcult != null
         ? `${formatTokenAmount(summary.contractThresholdDcult, 0)} dCULT`
-        : 'not indexed';
-    const gapText = formatGuardianThresholdGap(summary?.contractThresholdDcult, lowestTopDcult);
-    const centerPrimary = formatCountPercent(inside, total, 0);
-    const centerSecondary = `${formatInteger(inside)} / ${formatInteger(outside)} wallets`;
-    const insideTitle = getGuardianWalletSegmentTitle('Inside guardian slots', inside, total);
-    const outsideTitle = getGuardianWalletSegmentTitle('Outside guardian slots', outside, total);
+        : 'Not available';
+    const gapText = thresholdEmpty ? 'Not applicable' : formatGuardianThresholdGap(thresholdUnread ? null : summary?.contractThresholdDcult, lowestTopDcult);
+    const insideTitle = getGuardianWalletSegmentTitle('With a Guardian seat', inside, total);
+    const outsideTitle = getGuardianWalletSegmentTitle('Without a Guardian seat', outside, total);
     const tooltip = [
-        'Top-50 by current dCULT vs contract guardian slots',
-        `Inside guardian slots: ${formatInteger(inside)} wallets`,
-        `Outside guardian slots: ${formatInteger(outside)} wallets`,
+        `Top ${formatInteger(total)} dCULT stakers: ${formatInteger(inside)} with a seat, ${formatInteger(outside)} without`,
+        `Contract seats: ${seatText} (${seatDetails})`,
+        `Seat holders outside the top 50: ${formatInteger(outsideTopSeats)}`,
         `Guardian threshold: ${thresholdText}`,
-        `Lowest current top-50 dCULT: ${lowestText}`,
+        `Top-50 floor: ${lowestText}`,
         `Gap: ${gapText}`,
     ].join('\n');
 
@@ -6461,25 +6483,33 @@ function renderGuardianSummaryDonut(summary, rows) {
             <div class="guardian-summary-donut-chart">
                 ${renderProposalMiniDonut([
                     {
-                        label: 'Inside guardian slots',
+                        label: 'With a Guardian seat',
                         className: 'is-guardian-in',
                         value: inside,
                         title: insideTitle,
                     },
                     {
-                        label: 'Outside guardian slots',
+                        label: 'Without a Guardian seat',
                         className: 'is-guardian-out',
                         value: outside,
                         title: outsideTitle,
                     },
-                ], `${formatInteger(inside)} / ${formatInteger(outside)}`, '')}
+                ], `${formatInteger(inside)} / ${formatInteger(total)}`, '')}
             </div>
             <div class="guardian-summary-donut-text">
                 <div class="guardian-summary-main">
-                    <span>Top-50 inside guardian slots</span>
-                    <span class="value-subline">current top-50 dCULT stakers inside / outside contract guardian slots</span>
+                    <span>Top ${formatInteger(total)} dCULT stakers</span>
+                    <span class="value-subline">${formatInteger(inside)} with a Guardian seat · ${formatInteger(outside)} without</span>
                 </div>
                 <div class="guardian-summary-breakdown">
+                    <span title="${escapeHtml(seatDetails)}">
+                        <span>Contract seats</span>
+                        <strong>${escapeHtml(seatText)}${slotCount ? ` · ${escapeHtml(seatDetails)}` : ''}</strong>
+                    </span>
+                    <span>
+                        <span>Seat holders outside top 50</span>
+                        <strong>${formatInteger(outsideTopSeats)}</strong>
+                    </span>
                     <span>
                         <span>Guardian threshold</span>
                         <strong>${escapeHtml(thresholdText)}</strong>
@@ -6499,14 +6529,13 @@ function renderGuardianSummaryDonut(summary, rows) {
 }
 
 function getGuardianWalletSegmentTitle(label, count, total) {
-    return `${label}: ${formatInteger(count)} wallets (${formatCountPercent(count, total, 0)} of current top 50)`;
+    return `${label}: ${formatInteger(count)} wallets (${formatCountPercent(count, total, 0)} of ranked stakers)`;
 }
 
 function formatGuardianThresholdGap(thresholdDcult, lowestTopDcult) {
-    if (!thresholdDcult || !lowestTopDcult) return 'not indexed';
+    if (thresholdDcult == null || lowestTopDcult == null) return 'Not available';
     const threshold = ethers.BigNumber.from(thresholdDcult || '0');
     const topFloor = ethers.BigNumber.from(lowestTopDcult || '0');
-    if (threshold.isZero() || topFloor.isZero()) return 'not indexed';
     if (topFloor.eq(threshold)) return 'same';
 
     const diff = topFloor.gt(threshold)
@@ -6517,31 +6546,7 @@ function formatGuardianThresholdGap(thresholdDcult, lowestTopDcult) {
 }
 
 function getLowestTopFiftyDcultBalance(rows) {
-    const topRows = (rows || []).filter((row) => row.trueRank);
-    if (!topRows.length) return null;
-
-    return topRows
-        .sort((a, b) => Number(b.trueRank || 0) - Number(a.trueRank || 0))[0]
-        ?.dcultBalance || null;
-}
-
-function getGuardianOverviewSlotSummaryText(summary) {
-    const slotsChecked = Number(summary?.contractSlotsChecked || 0);
-    const activeSeats = Number(summary?.contractGuardianCount || 0);
-    if (!slotsChecked || slotsChecked === activeSeats) return '';
-
-    const missing = Math.max(0, slotsChecked - activeSeats);
-    const emptySlots = Array.isArray(summary?.contractEmptySlots) ? summary.contractEmptySlots : [];
-    const failedSlots = Array.isArray(summary?.contractFailedSlots) ? summary.contractFailedSlots : [];
-    const slotDetails = formatGuardianSlotIssueText(emptySlots, failedSlots);
-    return ` ${formatInteger(slotsChecked)} contract slots checked; ${formatInteger(activeSeats)} active slot wallets found${missing ? `, ${formatInteger(missing)} empty/unread` : ''}${slotDetails}.`;
-}
-
-function formatGuardianSlotIssueText(emptySlots, failedSlots) {
-    const details = [];
-    if (emptySlots.length) details.push(`empty slot indexes ${emptySlots.map(formatInteger).join(', ')}`);
-    if (failedSlots.length) details.push(`unread slot indexes ${failedSlots.map(formatInteger).join(', ')}`);
-    return details.length ? ` (${details.join('; ')})` : '';
+    return rows?.find((row) => Number(row.trueRank) === FALLBACK_GUARDIAN_COUNT)?.dcultBalance ?? null;
 }
 
 function renderGuardianOverviewRows(rows, viewMode = getGuardianOverviewViewMode()) {
@@ -6778,7 +6783,7 @@ function getGuardianOverviewViewMode() {
     return guardianOverviewViewMode === 'simple' ? 'simple' : 'detailed';
 }
 
-async function startGuardianOverviewRefresh(options = {}) {
+async function startGuardianOverviewRefresh() {
     if (guardianOverviewPromise) return guardianOverviewPromise;
     if (scanInFlight) {
         renderGuardianOverview('The governance index is still updating. Refresh Guardians again when it finishes.');
@@ -6795,23 +6800,17 @@ async function startGuardianOverviewRefresh(options = {}) {
     let completionStatus = '';
 
     guardianOverviewPromise = (async () => {
-        let targetBlock = latestSafeBlock;
-        if (options.force) {
-            const headBlock = Number(await withTimeout(
-                providerAtStart.getBlockNumber(),
-                10_000,
-                `${providerLabel} latest block`,
-            ));
-            if (!Number.isFinite(headBlock) || headBlock <= 0) {
-                throw new Error(`${providerLabel} returned an invalid latest block`);
-            }
-            if (readProvider !== providerAtStart) {
-                throw new Error('Provider changed during guardian refresh. Please retry.');
-            }
-
-            latestBlock = headBlock;
-            latestSafeBlock = Math.max(DCULT_START_BLOCK, headBlock - FINALITY_BLOCKS);
-            targetBlock = latestSafeBlock;
+        const finalized = await withTimeout(
+            providerAtStart.send('eth_getBlockByNumber', ['finalized', false]),
+            10_000,
+            `${providerLabel} finalized block`,
+        );
+        const targetBlock = Number(finalized?.number);
+        if (!Number.isSafeInteger(targetBlock) || targetBlock < SNAPSHOT_CHECKPOINT_BLOCK) {
+            throw new Error(`${providerLabel} returned an invalid finalized block`);
+        }
+        if (readProvider !== providerAtStart || cache !== cacheAtStart) {
+            throw new Error('Provider or analytics cache changed during guardian refresh. Please retry.');
         }
 
         const overview = await buildGuardianOverview(targetBlock);
@@ -6822,7 +6821,7 @@ async function startGuardianOverviewRefresh(options = {}) {
         cacheAtStart.guardianOverview = overview;
         await saveCache(cacheAtStart);
         return overview;
-        })()
+    })()
         .catch((error) => {
             console.warn('Unable to build Guardians Overview:', error);
             const fallbackOverview = normalizeGuardianOverviewCache(cache?.guardianOverview);
@@ -6838,9 +6837,7 @@ async function startGuardianOverviewRefresh(options = {}) {
             renderGuardianOverview(completionStatus);
         });
 
-    renderGuardianOverview(options.force
-        ? 'Refreshing Guardians Overview against the latest finalized block. Cached rows remain visible until it completes.'
-        : 'Building Guardians Overview. This verifies current dCULT holder candidates and compares them with contract guardian slots.');
+    renderGuardianOverview();
     return guardianOverviewPromise;
 }
 
@@ -6848,18 +6845,15 @@ async function buildGuardianOverview(targetBlock = latestSafeBlock) {
     const blockNumber = Math.max(DCULT_START_BLOCK, Number(targetBlock || DCULT_START_BLOCK));
     const cachedGuardianOverview = normalizeGuardianOverviewCache(cache?.guardianOverview);
     const cachedRows = Array.isArray(cachedGuardianOverview.rows) ? cachedGuardianOverview.rows : [];
-    const [holderCandidates, contractSeatSnapshot] = await Promise.all([
-        fetchGuardianHolderCandidates(),
-        fetchContractGuardianSeats(blockNumber),
+    const [holderIndex, contractSeatSnapshot] = await Promise.all([
+        getHolderSnapshotIndex(blockNumber),
+        fetchVerifiedGuardianSeats(blockNumber),
     ]);
+    if (!(holderIndex.checkpoint?.throughBlock >= blockNumber)) {
+        throw new Error(`The dCULT holder ledger does not cover block ${formatInteger(blockNumber)}`);
+    }
     const contractSeats = contractSeatSnapshot.rows;
-    const candidateAddresses = normalizeGuardianCandidateAddresses([
-        ...holderCandidates,
-        ...contractSeats.map((row) => row.address),
-        ...cachedRows.map((row) => row.wallet),
-    ]);
-    const holderStates = await fetchGuardianDcultStates(candidateAddresses, blockNumber);
-    const holderLedger = buildGuardianLedgerFromCurrentStates(holderStates);
+    const holderLedger = buildHolderLedgerFromIndex(holderIndex, blockNumber);
     const trueTopRows = getTrueTopDcultRows(holderLedger, FALLBACK_GUARDIAN_COUNT);
     const trueTopByAddress = new Map(trueTopRows.map((row) => [row.address.toLowerCase(), row]));
     const contractByAddress = new Map(contractSeats.map((row) => [row.address.toLowerCase(), row]));
@@ -6871,6 +6865,7 @@ async function buildGuardianOverview(targetBlock = latestSafeBlock) {
     const [cultBalances, submittedProposals] = await Promise.all([
         fetchCultBalances(addresses, blockNumber),
         Promise.resolve(getSubmittedProposalsByAddress()),
+        verifyGuardianHolderLedger(holderLedger, addresses, blockNumber),
     ]);
 
     const rows = addresses.map((address) => {
@@ -6903,6 +6898,7 @@ async function buildGuardianOverview(targetBlock = latestSafeBlock) {
 
     return {
         schema: GUARDIAN_OVERVIEW_SCHEMA,
+        rankingSource: GUARDIAN_RANKING_SOURCE,
         dcult: DCULT_ADDRESS,
         cult: CULT_ADDRESS,
         blockNumber,
@@ -6924,51 +6920,6 @@ async function buildGuardianOverview(targetBlock = latestSafeBlock) {
     };
 }
 
-async function fetchGuardianHolderCandidates() {
-    const candidates = new Map();
-    let nextPageParams = null;
-
-    for (let page = 0; page < GUARDIAN_HOLDER_CANDIDATE_PAGES; page += 1) {
-        const url = new URL(BLOCKSCOUT_DCULT_HOLDERS_URL);
-        if (nextPageParams) {
-            for (const key of ['value', 'address_hash', 'items_count']) {
-                if (nextPageParams[key] !== undefined && nextPageParams[key] !== null) {
-                    url.searchParams.set(key, String(nextPageParams[key]));
-                }
-            }
-        }
-
-        const response = await withTimeout(fetch(url.toString(), {
-            cache: 'no-store',
-            headers: { Accept: 'application/json' },
-        }), 12_000, `Blockscout dCULT holders page ${page + 1}`);
-        if (!response.ok) throw new Error(`Blockscout dCULT holders returned HTTP ${response.status}`);
-
-        const payload = await withTimeout(response.json(), 8_000, `Blockscout dCULT holders page ${page + 1} data`);
-        if (!Array.isArray(payload?.items)) throw new Error('Blockscout returned invalid dCULT holder data');
-
-        for (const item of payload.items) {
-            try {
-                const address = ethers.utils.getAddress(item?.address?.hash || '');
-                if (ethers.BigNumber.from(item?.value || '0').isZero()) continue;
-                candidates.set(address.toLowerCase(), address);
-            } catch {
-                // Ignore malformed indexer rows; the minimum candidate check below fails closed.
-            }
-        }
-
-        nextPageParams = payload.next_page_params && typeof payload.next_page_params === 'object'
-            ? payload.next_page_params
-            : null;
-        if (!nextPageParams) break;
-    }
-
-    if (candidates.size < FALLBACK_GUARDIAN_COUNT) {
-        throw new Error(`Blockscout returned only ${candidates.size} valid dCULT holder candidates`);
-    }
-    return Array.from(candidates.values());
-}
-
 function normalizeGuardianCandidateAddresses(addresses) {
     const candidates = new Map();
     for (const candidate of addresses || []) {
@@ -6983,68 +6934,42 @@ function normalizeGuardianCandidateAddresses(addresses) {
     return Array.from(candidates.values());
 }
 
-async function fetchGuardianDcultStates(addresses, blockNumber) {
-    const states = new Map();
-    const candidates = normalizeGuardianCandidateAddresses(addresses);
-    if (!multicallContract) throw new Error('Ethereum batch reader is unavailable');
-
-    for (const addressChunk of chunkArray(candidates, MULTICALL_READ_BATCH_SIZE)) {
-        const calls = addressChunk.flatMap((address) => ([
-            {
-                target: DCULT_ADDRESS,
-                allowFailure: false,
-                callData: dcultInterface.encodeFunctionData('balanceOf', [address]),
-            },
-            {
-                target: DCULT_ADDRESS,
-                allowFailure: true,
-                callData: dcultInterface.encodeFunctionData('delegates', [address]),
-            },
-        ]));
-        const results = await withTimeout(
-            multicallContract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
-            20_000,
-            `dCULT batch state for ${addressChunk.length} holder candidates`,
-        );
+async function verifyGuardianHolderLedger(ledger, addresses, blockNumber) {
+    const supply = Array.from(ledger.balances.values()).reduce((sum, balance) => sum + balance, 0n);
+    const checks = [
+        { method: 'totalSupply', args: [], value: supply, label: 'total supply' },
+        ...addresses.map((address) => ({
+            method: 'balanceOf',
+            args: [address],
+            value: ledger.balances.get(address.toLowerCase()) || 0n,
+            label: `balance of ${shortAddress(address)}`,
+        })),
+    ];
+    for (const chunk of chunkArray(checks, MULTICALL_READ_BATCH_SIZE)) {
+        const calls = chunk.map(({ method, args }) => ({
+            target: DCULT_ADDRESS,
+            allowFailure: false,
+            callData: dcultInterface.encodeFunctionData(method, args),
+        }));
+        const results = await withGuardianBatchReader((contract) => {
+            if (!contract) throw new Error('Ethereum batch reader is unavailable');
+            return withTimeout(
+                contract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
+                12_000,
+                `Verify dCULT supply and balances at block ${formatInteger(blockNumber)}`,
+            );
+        });
         if (!Array.isArray(results) || results.length !== calls.length) {
             throw new Error('Ethereum batch reader returned incomplete dCULT state');
         }
 
-        addressChunk.forEach((address, index) => {
-            const balanceResult = results[index * 2];
-            const delegateResult = results[(index * 2) + 1];
-            if (!balanceResult?.success) {
-                throw new Error(`Unable to verify dCULT balance for ${shortAddress(address)}`);
-            }
-
-            const [balance] = dcultInterface.decodeFunctionResult('balanceOf', balanceResult.returnData);
-            let delegatee = ZERO_ADDRESS;
-            if (delegateResult?.success) {
-                try {
-                    [delegatee] = dcultInterface.decodeFunctionResult('delegates', delegateResult.returnData);
-                } catch {
-                    delegatee = ZERO_ADDRESS;
-                }
-            }
-
-            states.set(address.toLowerCase(), {
-                balance: BigInt(balance.toString()),
-                delegatee: getValidGuardianDelegate(delegatee),
-            });
+        chunk.forEach(({ method, value, label }, index) => {
+            const result = results[index];
+            if (!result?.success) throw new Error(`Unable to read dCULT ${label}`);
+            const [actual] = dcultInterface.decodeFunctionResult(method, result.returnData);
+            if (BigInt(actual.toString()) !== value) throw new Error(`The dCULT holder ledger does not match on-chain ${label}`);
         });
     }
-    return states;
-}
-
-function buildGuardianLedgerFromCurrentStates(states) {
-    const ledger = createHolderSnapshotLedger();
-    for (const [address, state] of states.entries()) {
-        const balance = BigInt(state?.balance || 0);
-        if (balance > 0n) ledger.balances.set(address, balance);
-        const delegatee = getValidGuardianDelegate(state?.delegatee);
-        if (delegatee.toLowerCase() !== ZERO_ADDRESS) ledger.delegates.set(address, delegatee);
-    }
-    return ledger;
 }
 
 function buildHolderLedgerFromIndex(index, blockNumber) {
