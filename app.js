@@ -1887,7 +1887,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const button = e.target.closest('button');
         if (!button || !proposalId) return;
         
-        if (button.classList.contains('vote-for-btn')) castVote(proposalId, 1);
+        if (button.classList.contains('vote-for-btn')) castVote(proposalId, 0);
         else if (button.classList.contains('vote-against-btn')) castVote(proposalId, 0);
         else if (button.classList.contains('vote-for-sig-btn')) signVote(proposalId, 1);
         else if (button.classList.contains('vote-against-sig-btn')) signVote(proposalId, 0);
