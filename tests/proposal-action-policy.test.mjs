@@ -19,31 +19,45 @@ for (const path of ['', 'legacy/v1/']) {
     const source = readFileSync(entry, 'utf8');
     const html = readFileSync(new URL(path + 'index.html', root), 'utf8');
 
-    test(`${name}: only active proposals through #202 get vote controls`, () => {
+    test(`${name}: eligible wallets see vote controls on active proposals regardless of ID`, () => {
         const proposer = '0xabc';
         const state = { PENDING: 0, ACTIVE: active, SUCCEEDED: 4, QUEUED: 5 };
+        let eligible = true;
         const render = runInNewContext(`${functions(source, ['getProposalActionsHtml'])}\ngetProposalActionsHtml`, {
             ...policy, PROPOSAL_STATES: state, liveProposalIds: new Set([201, 202, 203, 212, 300]),
-            userDCultBalance: { gt: () => true }, isBatchApiAvailable: () => true,
-            isUserGuardian: true, userAddress: proposer,
+            userDCultBalance: { gt: () => eligible }, isBatchApiAvailable: () => false,
+            getBatchApiNoticeHtml: () => '', isUserGuardian: true, userAddress: proposer,
         });
-        for (const id of [201, 202]) {
+        for (const id of [201, 202, '203', 212, 300]) {
             const markup = render({ id, proposer, state: active });
             assert.match(markup, /vote-for-btn/);
             assert.match(markup, /vote-against-btn/);
-            assert.match(markup, /push-votes-btn/);
         }
-        for (const id of ['203', 212, 300, 301]) {
-            const markup = render({ id, proposer, state: active });
-            assert.doesNotMatch(markup, /vote-(for|against)-|push-votes-btn|notice|disabled in the Hub/);
-            assert.equal(render({ id, proposer: '0xdef', state: active }), '');
+        for (const status of [state.PENDING, state.SUCCEEDED, state.QUEUED, 3, 7]) {
+            assert.doesNotMatch(render({ id: 203, proposer, state: status }), /vote-(for|against)-btn/);
         }
         assert.match(render({ id: 203, proposer, state: active }), /cancel-btn/);
         assert.match(render({ id: 203, proposer, state: state.SUCCEEDED }), /queue-btn/);
         assert.match(render({ id: 203, proposer, state: state.QUEUED }), /execute-btn/);
+        eligible = false;
+        assert.doesNotMatch(render({ id: 203, proposer, state: active }), /vote-(for|against)-btn/);
     });
 
-    test(`${name}: paused actions exit before any wallet or network request`, async () => {
+    test(`${name}: direct voting forwards the selected side for restored proposals`, async () => {
+        const calls = [];
+        const castVote = runInNewContext(`${functions(source, ['castVote'])}\ncastVote`, {
+            ...policy,
+            requireEthereumMainnet: async () => true,
+            ethers: { Contract: class {} }, GOVERNOR_BRAVO_ADDRESS: '0xgovernor', GOVERNOR_BRAVO_ABI: [], signer: {},
+            document: { querySelectorAll: () => [] }, openProposalsState: null,
+            sendTransaction: (_, method, args) => { calls.push([method, ...args]); },
+        });
+        await castVote('203', 0);
+        await castVote('212', 1);
+        assert.deepEqual(calls, [['castVote', '203', 0], ['castVote', '212', 1]]);
+    });
+
+    test(`${name}: submissions stay disabled and invalid votes are never sent`, async () => {
         const messages = [];
         const handlers = ['castVote', 'signVote', 'pushAllVotesForProposal', 'updateVoteCounterForProposal', 'submitProposal'];
         const api = runInNewContext(`${functions(source, handlers)}\n({ ${handlers.join(', ')} })`, {
@@ -53,7 +67,7 @@ for (const path of ['', 'legacy/v1/']) {
             document: { querySelector: () => assert.fail('no vote-counter lookup during pause') },
         });
         assert.equal(policy.HUB_PROPOSAL_SUBMISSIONS_ENABLED, false);
-        for (const id of ['203', 212, 300]) {
+        for (const id of ['', 0, -1, 2.5, 'invalid']) {
             await api.castVote(id, 0);
             await api.castVote(id, 1);
             await api.signVote(id, 0);
@@ -66,6 +80,6 @@ for (const path of ['', 'legacy/v1/']) {
         assert.match(html, /id="details-submit-proposal" hidden/);
         assert.match(html, /id="proposal-submission-controls" hidden disabled/);
         assert.doesNotMatch(html, /proposal-submission-pause|disabled in the Hub/);
-        assert.match(html, /app\.js\?v=governance-pause-3/);
+        assert.match(html, /app\.js\?v=governance-actions-4/);
     });
 }

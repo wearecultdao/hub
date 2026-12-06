@@ -8,7 +8,7 @@
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
 import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js?v=vote-index-1';
 import { verifiedProposalPayments } from './governance/verified-proposal-payments.js';
-import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled } from './shared/proposal-action-policy.js?v=governance-pause-3';
+import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled } from './shared/proposal-action-policy.js?v=governance-actions-4';
 
 // === Imports ===
 import {
