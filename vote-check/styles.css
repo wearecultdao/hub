@@ -75,6 +75,10 @@ h2 { font-size: 1.3rem; letter-spacing: -.035em; }
 .deadline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; border-top: 1px solid var(--line); padding-top: .7rem; color: var(--muted); font-size: .875rem; }
 .proposal-timer { color: #98e2b4; font-size: .95rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 #as-of:not(:empty) { margin-top: 1rem; }
+.checker-footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
+.checker-footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+.checker-footer a { color: var(--muted); font-size: .85rem; text-underline-offset: .2rem; }
+.checker-footer a:hover, .checker-footer a:focus-visible { color: #fff; }
 .wallets { border-top: 1px solid var(--line); padding-top: .65rem; }
 .wallets summary { width: fit-content; cursor: pointer; font-size: .875rem; font-weight: 600; }
 .wallets summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
