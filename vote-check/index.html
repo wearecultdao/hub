@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://mainnet.gateway.tenderly.co https://rpc.mevblocker.io https://ethereum.publicnode.com https://eth.drpc.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Vote checker | CULT DAO Hub</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script type="module" src="app.js"></script>
+</head>
+<body>
+    <header class="masthead">
+        <a href="../" class="brand" aria-label="CULT DAO Hub home"><img src="../favicon.svg" alt="" width="28" height="28"> CULT DAO <span>Hub</span></a>
+        <span class="network">Ethereum mainnet</span>
+    </header>
+    <main>
+        <section class="checker" aria-labelledby="checker-title">
+            <h1 id="checker-title">Vote checker</h1>
+            <p>Enter an address to see where it can vote and how much weight it carries.</p>
+            <form id="checker-form" novalidate>
+                <div class="field-label">
+                    <label for="wallet-address">Ethereum address</label>
+                    <button type="button" class="text-action" id="use-wallet" hidden>Use my wallet</button>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="wallet-address" placeholder="0x…" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="field-message">
+                    <div class="checker-actions">
+                        <button type="submit" class="primary">Check address</button>
+                        <button type="reset" id="clear-address" class="secondary">Clear</button>
+                    </div>
+                </div>
+                <p id="field-message" class="error" role="status"></p>
+            </form>
+        </section>
+        <section aria-labelledby="proposals-title">
+            <div class="list-head">
+                <h2 id="proposals-title">Open proposals <span id="proposal-count"></span></h2>
+                <button id="refresh" class="text-action" type="button">Refresh</button>
+            </div>
+            <p id="power-help" hidden>A strict majority is the smallest voting weight above half of its row’s total.</p>
+            <p id="list-status" role="status">Loading open proposals…</p>
+            <ul id="proposal-list" aria-label="Open proposals"></ul>
+            <p id="as-of"></p>
+        </section>
+        <noscript>Enable JavaScript to read the active proposals from Ethereum.</noscript>
+    </main>
+    <template id="proposal-template">
+        <li class="card">
+            <header class="card-heading">
+                <h3 class="proposal-id">Proposal <strong class="proposal-number"></strong></h3>
+                <span class="proposal-status status-active">Active</span>
+            </header>
+            <p class="proposal-title" hidden></p>
+            <div class="weight" hidden>
+                <strong class="verdict"></strong>
+                <div class="wallet-weight-details">
+                    <span class="weight-label">Wallet weight at snapshot (dCULT)</span>
+                    <strong class="amount"></strong>
+                </div>
+                <p class="reason" hidden></p>
+            </div>
+            <table class="pool-power">
+                <caption>Direct voting power <span>(dCULT)</span><span class="power-asof" hidden></span></caption>
+                <thead><tr><th scope="col">Pool</th><th scope="col">Total</th><th scope="col">Strict majority</th></tr></thead>
+                <tbody class="power-values" hidden>
+                    <tr><th scope="row">Ready to vote</th><td class="ready-power"></td><td class="ready-majority"></td></tr>
+                    <tr><th scope="row">Ready + already cast</th><td class="total-power"></td><td class="total-majority"></td></tr>
+                </tbody>
+                <tbody class="power-status"><tr><td colspan="3">Checking snapshot…</td></tr></tbody>
+            </table>
+            <dl class="blocks">
+                <div><dt>Snapshot block</dt><dd class="snapshot"></dd></div>
+                <div><dt>Closing block</dt><dd class="end-block"></dd></div>
+            </dl>
+            <details class="wallets">
+                <summary>Ready wallets</summary>
+                <p class="roster-status" role="status"></p>
+                <div class="roster-scroll" hidden>
+                    <table>
+                        <thead><tr><th scope="col">Wallet</th><th scope="col">Weight (dCULT)</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </details>
+        </li>
+    </template>
+</body>
+</html>

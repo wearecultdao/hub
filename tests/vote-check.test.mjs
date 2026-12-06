@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createProposalVoteIndex } from '../shared/proposal-vote-index.js';
+import { createVoteChecker, formatWeight, summarizeVotingPower } from '../vote-check/governance.js';
+import { DCULT_TOKEN_ADDRESS } from '../contracts.js';
+
+class Interface {
+    encodeFunctionData(name, args) { return { name, args }; }
+    decodeFunctionResult(_name, value) { return value; }
+}
+const ethers = { utils: { Interface } };
+const account = digit => '0x' + digit.repeat(40);
+const self = account('1'), holder = account('2'), delegate = account('3'), guardian = account('4');
+const zero = account('0');
+const checkpoint = {
+    token: DCULT_TOKEN_ADDRESS, checkpointBlock: 100, throughBlock: 145,
+    balances: [[self, '50'], [holder, '80'], [guardian, '90']], delegates: [[self, self], [holder, delegate], [guardian, guardian]],
+    events: [[120, holder, self]],
+};
+
+function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, guardianVote = null } = {}) {
+    const checkpoints = new Map([[self, ['50', '130']], [delegate, ['80', '0']], [guardian, ['90', '90']]]);
+    const start = id => id === 2 ? 100 : 120;
+    const index = createProposalVoteIndex({ ethers, readCheckpoint: async () => checkpoint });
+    const rpc = async (method, params) => {
+        if (method === 'eth_blockNumber') return '0x91';
+        if (method === 'eth_getBlockByNumber') { assert.deepEqual(params, ['finalized', false]); return { number: '0x8c' }; }
+        assert.equal(method, 'eth_call');
+        assert.equal(params[1], '0x91', 'every live fact comes from the same head');
+        return [params[0].data.args[0].map(({ callData: { name, args } }) => {
+            let value;
+            switch (name) {
+                case 'proposalCount': value = [6]; break;
+                case 'votingDelay': value = [1]; break;
+                case 'state': value = [noOpen ? 3 : [null, 7, 1, 2, 0, 1, 3][args[0]]]; break;
+                case 'proposals':
+                    value = {
+                        id: args[0], startBlock: start(args[0]), endBlock: 150, forVotes: guardianVote === 1 ? 90 : 0,
+                        againstVotes: args[0] === 2 ? 50 : 0, abstainVotes: guardianVote === 2 ? 90 : 0,
+                    };
+                    break;
+                case 'getPastTotalSupply': value = [220]; break;
+                case 'getPastVotes':
+                    value = [(wrongWeight ? ['1', '1'] : checkpoints.get(args[0]))?.[args[1] === 100 ? 0 : 1] || '0'];
+                    break;
+                case 'getReceipt': {
+                    assert.equal(args.length, 2);
+                    if (missingReceipt) return { success: false, returnData: null };
+                    value = guardianVote != null && args[1] === guardian
+                        ? [{ hasVoted: true, support: guardianVote, votes: 90 }]
+                        : [{ hasVoted: args[1] === self && args[0] === 2, support: 0, votes: args[1] === self && args[0] === 2 ? 50 : 0 }];
+                    break;
+                }
+                case 'checkHighestStaker': assert.equal(args[0], 0); value = [args[1] === guardian]; break;
+                default: assert.fail('Unexpected contract method ' + name);
+            }
+            return { success: true, returnData: value };
+        })];
+    };
+    return createVoteChecker(ethers, rpc, index);
+}
+
+test('every active proposal has its own eligibility and exact voting weight', async () => {
+    const checker = chain();
+    const view = await checker.listActive(new Map([[1, { endBlock: 95 }]]));
+    assert.deepEqual(view.proposals.map(row => row.id), [5, 2]);
+    const desc = await checker.checkWallet(view, delegate);
+    assert.deepEqual(desc.get(2), { weight: '80', status: 'Ready', reason: '' });
+    assert.deepEqual(desc.get(5), { weight: '0', status: 'Not ready', reason: 'No voting power at this snapshot.' });
+    const own = await checker.checkWallet(view, self);
+    assert.equal(own.get(2).reason, 'Already voted · Against');
+    assert.equal(own.get(5).weight, '130');
+    assert.equal(own.get(5).status, 'Ready');
+    assert.equal((await checker.checkWallet(view, guardian)).get(5).status, 'Not ready');
+    assert.equal((await checker.checkWallet(view, zero)).get(2).weight, '0');
+    assert.deepEqual((await chain({ noOpen: true }).listActive(new Map())).proposals, []);
+    assert.equal(formatWeight('1'), '0.000000000000000001');
+    assert.equal(formatWeight('123456789012345678901234567890'), '123,456,789,012.34567890123456789');
+});
+
+test('compact weights use at most two decimals and distinguish small positive weights from zero', () => {
+    const compact = raw => formatWeight(raw, { compact: true });
+    const unit = 10n ** 18n;
+    assert.equal(compact(0n), '0');
+    assert.equal(compact(1n), '<0.01');
+    assert.equal(compact(unit / 100n), '0.01');
+    assert.equal(compact(1500n * unit), '1.5K');
+    assert.equal(compact(999995n * unit), '1M');
+    assert.equal(compact(1250000n * unit), '1.25M');
+    assert.equal(compact('11475038826934569516887678050'), '11.48B');
+    assert.equal(compact(10n ** 12n * unit), '1T');
+});
+
+test('snapshot lists include self-voters and incoming-only delegates once each and exclude blocked or spent votes', async () => {
+    const checker = chain();
+    const { block, proposals } = await checker.listActive(new Map());
+    assert.deepEqual(await checker.readyWallets(proposals[0], block), [{ address: self, weight: '130' }]);
+    assert.deepEqual(await checker.readyWallets(proposals[1], block), [{ address: delegate, weight: '80' }]);
+    const unavailable = chain({ missingReceipt: true });
+    const partial = await unavailable.checkWallet({ block, proposals }, delegate);
+    assert.equal(partial.get(2).status, 'Unverified');
+    assert.equal(partial.get(2).weight, '80');
+    await assert.rejects(unavailable.readyWallets(proposals[0], block), /Incomplete chain read/);
+    await assert.rejects(chain({ wrongWeight: true }).readyWallets(proposals[0], block), /differs from the snapshot/);
+});
+
+test('each voting majority uses the verified full roster and changes by one base unit at an exact tie', async () => {
+    const checker = chain();
+    const { block, proposals } = await checker.listActive(new Map());
+    const summaries = await Promise.all(proposals.map(proposal => checker.proposalPower(proposal, block)));
+    assert.deepEqual(summaries, [
+        { ready: 130n, readyMajority: 66n, total: 130n, totalMajority: 66n },
+        { ready: 80n, readyMajority: 41n, total: 130n, totalMajority: 66n },
+    ]);
+    assert.deepEqual(summarizeVotingPower(0n, 0n), { ready: 0n, readyMajority: null, total: 0n, totalMajority: null });
+    assert.deepEqual(summarizeVotingPower(0n, 7n), { ready: 0n, readyMajority: null, total: 7n, totalMajority: 4n });
+    const raw = 119_903_710_084_075_287_168_430_767_539n;
+    const pool = summarizeVotingPower(raw, 101n * 10n ** 18n);
+    assert.equal(pool.totalMajority, 59_951_855_092_537_643_584_215_383_770n);
+});
+
+test('counted For and Abstain votes still belong to the total after the voter becomes a Guardian', async () => {
+    for (const guardianVote of [1, 2]) {
+        const checker = chain({ guardianVote });
+        const { block, proposals } = await checker.listActive(new Map());
+        const proposal = proposals.find(row => row.id === 2);
+        const pool = await checker.proposalPower(proposal, block);
+        const wallets = await checker.readyWallets(proposal, block);
+        assert.equal(wallets.reduce((n, row) => n + BigInt(row.weight), 0n), pool.ready);
+        assert.equal(pool.ready, 80n);
+        assert.equal(pool.total, 220n);
+        assert.equal(pool.totalMajority, 111n);
+    }
+});
+
+test('the Hub holder checkpoint reproduces the voting population of proposal 194', async () => {
+    const index = createProposalVoteIndex({
+        ethers,
+        readCheckpoint: async () => JSON.parse(readFileSync(new URL('../governance/dcult-snapshot-checkpoint.json', import.meta.url))),
+    });
+    const { voters } = await index.snapshotVotingPower(26506762);
+    assert.equal(voters.size, 193);
+    assert.equal(voters.get('0x7144716bbaa7d366411ea4d876fc90829b0f23da'), 11_545_240_535_256_685_155_073_953_529n);
+});

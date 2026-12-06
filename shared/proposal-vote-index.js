@@ -1,40 +1,13 @@
 import { DCULT_TOKEN_ADDRESS, GOVERNOR_BRAVO_ADDRESS } from '../contracts.js';
+import { createGovernanceReader, publicRpc } from './governance-reader.js';
 
-const PUBLIC_RPCS = ['https://mainnet.gateway.tenderly.co', 'https://rpc.mevblocker.io', 'https://ethereum.publicnode.com', 'https://eth.drpc.org'];
 const CHECKPOINT_URL = new URL('../governance/dcult-snapshot-checkpoint.json', import.meta.url);
-const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const ZERO = '0x' + '0'.repeat(40);
 const MAX_RANGE = 4_096;
 const asKey = value => String(value || '').toLowerCase();
 const hex = value => '0x' + Number(value).toString(16);
 const eventOrder = (a, b) => Number(a.blockNumber) - Number(b.blockNumber)
     || Number(a.transactionIndex) - Number(b.transactionIndex) || Number(a.logIndex) - Number(b.logIndex);
-let requestId = 0;
-
-async function publicRpc(method, params) {
-    const errors = [];
-    for (const url of PUBLIC_RPCS) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 6_000);
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ jsonrpc: '2.0', id: ++requestId, method, params }),
-                signal: controller.signal,
-            });
-            if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
-            const reply = await response.json();
-            if (reply.error || reply.result == null) throw new Error(reply.error?.message || 'Missing RPC result');
-            return reply.result;
-        } catch (error) {
-            errors.push(error.message);
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-    throw new Error(errors.join(' · '));
-}
 
 export function hasCompleteProposalVoteIndex(record) {
     const proposal = record?.proposal;
@@ -160,9 +133,7 @@ export function createProposalVoteIndex({ ethers, rpc = publicRpc, readCheckpoin
         'event Transfer(address indexed from,address indexed to,uint256 value)',
         'event DelegateChanged(address indexed delegator,address indexed fromDelegate,address indexed toDelegate)',
     ]);
-    const multicall = new Interface([
-        'function aggregate3(tuple(address target,bool allowFailure,bytes callData)[] calls) view returns (tuple(bool success,bytes returnData)[] returnData)',
-    ]);
+    const readMany = createGovernanceReader(ethers, rpc);
     const request = (target, abi, name, args = []) => ({ target, abi, name, args });
     const g = (name, args) => request(GOVERNOR_BRAVO_ADDRESS, governor, name, args);
     const d = (name, args) => request(DCULT_TOKEN_ADDRESS, dcult, name, args);
@@ -182,16 +153,6 @@ export function createProposalVoteIndex({ ethers, rpc = publicRpc, readCheckpoin
             throw error;
         });
         return headPromise;
-    }
-
-    async function readMany(calls, block) {
-        const input = calls.map(({ target, abi, name, args }) => ({
-            target, allowFailure: false, callData: abi.encodeFunctionData(name, args),
-        }));
-        const raw = await rpc('eth_call', [{ to: MULTICALL, data: multicall.encodeFunctionData('aggregate3', [input]) }, hex(block)]);
-        const results = multicall.decodeFunctionResult('aggregate3', raw)[0];
-        if (results.length !== calls.length || results.some(item => !item.success)) throw new Error('Incomplete chain read');
-        return results.map(({ returnData }, i) => calls[i].abi.decodeFunctionResult(calls[i].name, returnData));
     }
 
     function logRange(address, topic, from, to) {
@@ -393,6 +354,19 @@ export function createProposalVoteIndex({ ethers, rpc = publicRpc, readCheckpoin
     }
 
     return {
+        async snapshotVotingPower(block) {
+            const { balances, delegates } = await snapshotAt(block);
+            const voters = new Map();
+            let supply = 0n;
+            for (const [holder, balance] of balances) {
+                if (balance < 0n) throw new Error('Invalid stake checkpoint');
+                supply += balance;
+                const delegate = delegates.get(holder);
+                if (!delegate || delegate === ZERO || balance === 0n) continue;
+                voters.set(delegate, (voters.get(delegate) || 0n) + balance);
+            }
+            return { voters, supply };
+        },
         catchUp(proposal, published) {
             const key = String(proposal.id);
             if (inFlight.has(key)) return inFlight.get(key);
