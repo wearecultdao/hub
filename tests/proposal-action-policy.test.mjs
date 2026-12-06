@@ -35,8 +35,8 @@ for (const path of ['', 'legacy/v1/']) {
         }
         for (const id of ['203', 212, 300, 301]) {
             const markup = render({ id, proposer, state: active });
-            assert.match(markup, /Voting on this proposal is disabled in the Hub/);
-            assert.doesNotMatch(markup, /vote-(for|against)-|push-votes-btn/);
+            assert.doesNotMatch(markup, /vote-(for|against)-|push-votes-btn|notice|disabled in the Hub/);
+            assert.equal(render({ id, proposer: '0xdef', state: active }), '');
         }
         assert.match(render({ id: 203, proposer, state: active }), /cancel-btn/);
         assert.match(render({ id: 203, proposer, state: state.SUCCEEDED }), /queue-btn/);
@@ -61,11 +61,11 @@ for (const path of ['', 'legacy/v1/']) {
             await api.pushAllVotesForProposal(id);
             await api.updateVoteCounterForProposal(id);
         }
-        assert.deepEqual(messages, Array(15).fill(policy.HUB_VOTING_PAUSED_MESSAGE));
         await api.submitProposal();
-        assert.equal(messages.at(-1), policy.HUB_SUBMISSION_PAUSED_MESSAGE);
+        assert.deepEqual(messages, []);
+        assert.match(html, /id="details-submit-proposal" hidden/);
         assert.match(html, /id="proposal-submission-controls" hidden disabled/);
-        assert.match(html, /New proposal submissions are disabled in the Hub/);
-        assert.match(html, /app\.js\?v=governance-pause-2/);
+        assert.doesNotMatch(html, /proposal-submission-pause|disabled in the Hub/);
+        assert.match(html, /app\.js\?v=governance-pause-3/);
     });
 }

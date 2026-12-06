@@ -8,7 +8,7 @@
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
 import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js?v=vote-index-1';
 import { verifiedProposalPayments } from './governance/verified-proposal-payments.js';
-import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, HUB_SUBMISSION_PAUSED_MESSAGE, HUB_VOTING_PAUSED_MESSAGE, isHubVoteEnabled } from './shared/proposal-action-policy.js?v=governance-pause-2';
+import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled } from './shared/proposal-action-policy.js?v=governance-pause-3';
 
 // === Imports ===
 import {
@@ -475,9 +475,9 @@ async function updateDelegationStatus() {
         }
 
         if (isUserGuardian) {
-            showAndFadeNotice(HUB_PROPOSAL_SUBMISSIONS_ENABLED
-                ? "As a Guardian, your proposal rights are automatically active. No delegation is needed."
-                : HUB_SUBMISSION_PAUSED_MESSAGE);
+            if (HUB_PROPOSAL_SUBMISSIONS_ENABLED) {
+                showAndFadeNotice("As a Guardian, your proposal rights are automatically active. No delegation is needed.");
+            }
             delegateBtn.style.display = 'none';
             signDelegationBtn.style.display = 'none';
         } else {
@@ -1226,11 +1226,8 @@ function refreshPastProposalView() {
 function getProposalActionsHtml(proposal) {
     const active = proposal.state === PROPOSAL_STATES.ACTIVE;
     const votingEnabled = isHubVoteEnabled(proposal.id);
-    const pauseNotice = active && !votingEnabled
-        ? `<div class="proposal-live-state-notice">${HUB_VOTING_PAUSED_MESSAGE}</div>`
-        : '';
     if (!liveProposalIds.has(Number(proposal.id))) {
-        return pauseNotice || '<div class="proposal-live-state-notice">Live state is still being verified. Proposal actions will appear after refresh.</div>';
+        return active && !votingEnabled ? '' : '<div class="proposal-live-state-notice">Live state is still being verified. Proposal actions will appear after refresh.</div>';
     }
     let buttonsHtml = '';
     const canVote = userDCultBalance.gt(0);
@@ -1262,7 +1259,7 @@ function getProposalActionsHtml(proposal) {
         buttonsHtml += `<button class="btn2 execute-btn" data-requires-ethereum>Execute</button>`;
     }
 
-    return pauseNotice + (buttonsHtml ? `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>` : '');
+    return buttonsHtml ? `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>` : '';
 }
 function renderProposals(proposals, targetElement, { isActiveList = false, searchTerm = '' } = {}) {
     targetElement.innerHTML = '';
@@ -1454,7 +1451,7 @@ async function unstake() {
     }
 }
 async function castVote(proposalId, support) { 
-    if (!isHubVoteEnabled(proposalId)) return showCustomAlert(HUB_VOTING_PAUSED_MESSAGE);
+    if (!isHubVoteEnabled(proposalId)) return;
     if (!(await requireEthereumMainnet())) return;
     openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
     const tx = await sendTransaction(new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, signer), 'castVote', [proposalId, support]);
@@ -1466,7 +1463,7 @@ async function castVote(proposalId, support) {
 }
 
 async function signVote(proposalId, support) {
-    if (!isHubVoteEnabled(proposalId)) return showCustomAlert(HUB_VOTING_PAUSED_MESSAGE);
+    if (!isHubVoteEnabled(proposalId)) return;
     try {
         if (!(await requireEthereumMainnet())) return;
         if (!(await ensureBatchApiAvailable())) return;
@@ -1537,7 +1534,7 @@ async function signVote(proposalId, support) {
 }
 
 async function pushAllVotesForProposal(proposalId) {
-    if (!isHubVoteEnabled(proposalId)) return showCustomAlert(HUB_VOTING_PAUSED_MESSAGE);
+    if (!isHubVoteEnabled(proposalId)) return;
     try {
         if (!(await requireEthereumMainnet())) return;
         if (!(await ensureBatchApiAvailable())) return;
@@ -1614,7 +1611,7 @@ async function updateVoteCounterForProposal(proposalId) {
     }
 }
 async function submitProposal() {
-    if (!HUB_PROPOSAL_SUBMISSIONS_ENABLED) return showCustomAlert(HUB_SUBMISSION_PAUSED_MESSAGE);
+    if (!HUB_PROPOSAL_SUBMISSIONS_ENABLED) return;
     if (!(await requireEthereumMainnet())) return;
     openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
     const investeeWallet = document.getElementById('p-investeeWallet').value.trim();
@@ -1853,8 +1850,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (HUB_PROPOSAL_SUBMISSIONS_ENABLED) {
         const form = document.getElementById('proposal-submission-controls');
         if (form) form.hidden = form.disabled = false;
-        const notice = document.getElementById('proposal-submission-pause');
-        if (notice) notice.hidden = true;
+        const section = document.getElementById('details-submit-proposal');
+        if (section) section.hidden = false;
         safeAddEventListener('submit-proposal-btn', 'click', submitProposal);
     }
     safeAddEventListener('load-more-btn', 'click', displayMoreProposals);
