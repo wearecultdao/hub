@@ -6,6 +6,7 @@
 // ============================================================
 
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
+import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, HUB_SUBMISSION_PAUSED_MESSAGE, HUB_VOTING_PAUSED_MESSAGE, isHubVoteEnabled } from '../../shared/proposal-action-policy.js?v=governance-pause-2';
 
 // === Imports ===
 import {
@@ -455,7 +456,9 @@ async function updateDelegationStatus() {
         }
 
         if (isUserGuardian) {
-            showAndFadeNotice("As a Guardian, your proposal rights are automatically active. No delegation is needed.");
+            showAndFadeNotice(HUB_PROPOSAL_SUBMISSIONS_ENABLED
+                ? "As a Guardian, your proposal rights are automatically active. No delegation is needed."
+                : HUB_SUBMISSION_PAUSED_MESSAGE);
             delegateBtn.style.display = 'none';
             signDelegationBtn.style.display = 'none';
         } else {
@@ -499,7 +502,7 @@ async function checkUserRights() {
             } else {
                 rightsValueEl.textContent = "None (No dCULT)";
             }
-            proposalSection.classList.add('dimmed-section');
+            if (HUB_PROPOSAL_SUBMISSIONS_ENABLED) proposalSection.classList.add('dimmed-section');
             const communityLink = "https://discord.gg/cultdao";
             const message = `Only Guardians (Top 50 Stakers) can submit proposals, but in CULT, ideas can come from anyone. Find a Guardian in the <a href="${communityLink}" target="_blank" rel="noopener noreferrer">community</a> to get started. Your vision - our future.`;
             notice.innerHTML = DOMPurify.sanitize(message, { ADD_ATTR: ['target', 'rel'] });
@@ -507,7 +510,7 @@ async function checkUserRights() {
         }
     } catch (error) {
         console.error("Error checking user rights:", error);
-        proposalSection.classList.add('dimmed-section');
+        if (HUB_PROPOSAL_SUBMISSIONS_ENABLED) proposalSection.classList.add('dimmed-section');
         notice.textContent = 'Error checking eligibility.';
         notice.style.display = 'block';
         setMetric('proposal-rights', "Error");
@@ -842,11 +845,16 @@ function refreshPastProposalView() {
     }
 }
 function getProposalActionsHtml(proposal) {
+    const active = proposal.state === PROPOSAL_STATES.ACTIVE;
+    const votingEnabled = isHubVoteEnabled(proposal.id);
+    const pauseNotice = active && !votingEnabled
+        ? `<div class="proposal-live-state-notice">${HUB_VOTING_PAUSED_MESSAGE}</div>`
+        : '';
     let buttonsHtml = '';
     const canVote = userDCultBalance.gt(0);
     const batchApiReady = isBatchApiAvailable();
 
-    if (proposal.state === PROPOSAL_STATES.ACTIVE) {
+    if (active && votingEnabled) {
         if (canVote) {
              buttonsHtml += `
                 <button class="btn2 vote-for-btn">Approve</button>
@@ -874,7 +882,7 @@ function getProposalActionsHtml(proposal) {
         buttonsHtml += `<button class="btn2 execute-btn">Execute</button>`;
     }
 
-    return `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>`;
+    return pauseNotice + (buttonsHtml ? `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>` : '');
 }
 function renderProposals(proposals, targetElement, { isActiveList = false, searchTerm = '' } = {}) {
     targetElement.innerHTML = '';
@@ -1040,6 +1048,7 @@ async function unstake() {
     }
 }
 async function castVote(proposalId, support) { 
+    if (!isHubVoteEnabled(proposalId)) return showCustomAlert(HUB_VOTING_PAUSED_MESSAGE);
     openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
     const tx = await sendTransaction(new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, signer), 'castVote', [proposalId, support]);
     if (tx) {
@@ -1050,6 +1059,7 @@ async function castVote(proposalId, support) {
 }
 
 async function signVote(proposalId, support) {
+    if (!isHubVoteEnabled(proposalId)) return showCustomAlert(HUB_VOTING_PAUSED_MESSAGE);
     try {
         if (!(await ensureBatchApiAvailable())) return;
 
@@ -1120,6 +1130,7 @@ async function signVote(proposalId, support) {
 }
 
 async function pushAllVotesForProposal(proposalId) {
+    if (!isHubVoteEnabled(proposalId)) return showCustomAlert(HUB_VOTING_PAUSED_MESSAGE);
     try {
         if (!(await ensureBatchApiAvailable())) return;
 
@@ -1169,6 +1180,7 @@ async function pushAllVotesForProposal(proposalId) {
 }
 
 async function updateVoteCounterForProposal(proposalId) {
+    if (!isHubVoteEnabled(proposalId)) return;
     const proposalDiv = document.querySelector(`.proposal[data-proposal-id='${proposalId}']`);
     if (!proposalDiv) return;
     const pushButton = proposalDiv.querySelector('.push-votes-btn');
@@ -1195,6 +1207,7 @@ async function updateVoteCounterForProposal(proposalId) {
     }
 }
 async function submitProposal() {
+    if (!HUB_PROPOSAL_SUBMISSIONS_ENABLED) return showCustomAlert(HUB_SUBMISSION_PAUSED_MESSAGE);
     openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
     const investeeWallet = document.getElementById('p-investeeWallet').value.trim();
     if (!ethers.utils.isAddress(investeeWallet)) return showCustomAlert('A valid Investee Wallet address is mandatory.');
@@ -1432,7 +1445,13 @@ window.addEventListener('DOMContentLoaded', () => {
     safeAddEventListener('unstake-btn', 'click', unstake);
     safeAddEventListener('claim-rewards-btn', 'click', claimRewards);
     safeAddEventListener('delegate-btn', 'click', delegateToSelf);
-    safeAddEventListener('submit-proposal-btn', 'click', submitProposal);
+    if (HUB_PROPOSAL_SUBMISSIONS_ENABLED) {
+        const form = document.getElementById('proposal-submission-controls');
+        if (form) form.hidden = form.disabled = false;
+        const notice = document.getElementById('proposal-submission-pause');
+        if (notice) notice.hidden = true;
+        safeAddEventListener('submit-proposal-btn', 'click', submitProposal);
+    }
     safeAddEventListener('load-more-btn', 'click', displayMoreProposals);
     safeAddEventListener('stake-max-btn', 'click', () => { document.getElementById('stake-amount').value = document.getElementById('available-cult').textContent.split(':')[1].trim(); });
     safeAddEventListener('unstake-max-btn', 'click', () => { document.getElementById('unstake-amount').value = document.getElementById('available-dcult').textContent.split(':')[1].trim(); });

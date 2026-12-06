@@ -19,6 +19,7 @@ test('proposal submission sends the investee address without a function selector
 
     let submitted;
     await runInNewContext(`${submitProposal}\nsubmitProposal();`, {
+        HUB_PROPOSAL_SUBMISSIONS_ENABLED: true,
         openProposalsState: null,
         requireEthereumMainnet: async () => true,
         document: {
