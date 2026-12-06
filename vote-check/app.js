@@ -1,4 +1,4 @@
-import { createVoteChecker, formatWeight, loadHubProposals } from './governance.js';
+import { createVoteChecker, formatCountdown, formatWeight, loadHubProposals } from './governance.js';
 
 const byId = id => document.getElementById(id);
 const input = byId('wallet-address');
@@ -16,6 +16,7 @@ let checker, catalog, view, listRequest, listFailed = false, readAt = 0;
 let address = '', results, walletFailed = false, checkVersion = 0, debounce;
 let usingWallet = false, walletAttempt = 0;
 let powerReads = 0;
+let blockClock;
 
 function renderWeight(element, raw, placeholder = '') {
     if (raw == null) {
@@ -150,6 +151,27 @@ function renderTitle(card, proposal) {
     title.hidden = !proposal.title;
 }
 
+function renderCountdowns() {
+    if (!view || !blockClock || document.hidden) return;
+    const elapsed = (Date.now() - blockClock.timestamp) / 1000;
+    for (const { id, endBlock } of view.proposals) {
+        const remaining = (endBlock - view.block) * blockClock.secondsPerBlock - elapsed;
+        cards.get(id).querySelector('.proposal-timer').textContent = listFailed ? 'Unavailable' : formatCountdown(remaining);
+    }
+}
+
+async function syncCountdowns(next) {
+    if (!next.proposals.length) return;
+    if (blockClock?.block !== next.block) {
+        const clock = { block: next.block, timestamp: next.observedAt, secondsPerBlock: blockClock?.secondsPerBlock ?? 12 };
+        blockClock = clock;
+        renderCountdowns();
+        try { Object.assign(clock, await checker.readBlockTiming(next.block)); }
+        catch { return; }
+    }
+    renderCountdowns();
+}
+
 function showProposals(next) {
     view = next;
     const active = new Set(view.proposals.map(proposal => proposal.id));
@@ -171,12 +193,11 @@ function showProposals(next) {
         }
         if (list.children[index] !== card) list.insertBefore(card, list.children[index] || null);
         renderTitle(card, proposal);
-        card.querySelector('.snapshot').textContent = number(proposal.startBlock);
-        card.querySelector('.end-block').textContent = number(proposal.endBlock);
         if (card.querySelector('details').open) void openRoster(proposal, card);
     });
     byId('power-help').hidden = !view.proposals.length;
     byId('as-of').textContent = 'Ethereum block ' + number(view.block);
+    void syncCountdowns(next);
     renderChecks();
     schedulePower();
 }
@@ -342,6 +363,7 @@ function start() {
         if (!document.hidden && !listRequest && Date.now() - readAt >= 60_000) void check(true);
     };
     document.addEventListener('visibilitychange', refreshVisible);
+    setInterval(renderCountdowns, 1000);
     setInterval(refreshVisible, 60_000);
     void check(true);
 }

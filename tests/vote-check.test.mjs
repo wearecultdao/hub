@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createProposalVoteIndex } from '../shared/proposal-vote-index.js';
-import { createVoteChecker, formatWeight, summarizeVotingPower } from '../vote-check/governance.js';
+import { createVoteChecker, formatCountdown, formatWeight, summarizeVotingPower } from '../vote-check/governance.js';
 import { DCULT_TOKEN_ADDRESS } from '../contracts.js';
 
 class Interface {
@@ -25,7 +25,14 @@ function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, gu
     const index = createProposalVoteIndex({ ethers, readCheckpoint: async () => checkpoint });
     const rpc = async (method, params) => {
         if (method === 'eth_blockNumber') return '0x91';
-        if (method === 'eth_getBlockByNumber') { assert.deepEqual(params, ['finalized', false]); return { number: '0x8c' }; }
+        if (method === 'eth_getBlockByNumber') {
+            const [height, fullTransactions] = params;
+            assert.equal(fullTransactions, false);
+            if (height === 'finalized') return { number: '0x8c' };
+            const timestamp = { '0x91': 10000, '0x2d': 8776 }[height];
+            assert.ok(timestamp, 'sample the current block and the block 100 heights earlier');
+            return { number: height, timestamp: '0x' + timestamp.toString(16) };
+        }
         assert.equal(method, 'eth_call');
         assert.equal(params[1], '0x91', 'every live fact comes from the same head');
         return [params[0].data.args[0].map(({ callData: { name, args } }) => {
@@ -90,6 +97,16 @@ test('compact weights use at most two decimals and distinguish small positive we
     assert.equal(compact(1250000n * unit), '1.25M');
     assert.equal(compact('11475038826934569516887678050'), '11.48B');
     assert.equal(compact(10n ** 12n * unit), '1T');
+});
+
+test('proposal countdowns use recent block timing and cross time-unit boundaries', async () => {
+    assert.deepEqual(await chain().readBlockTiming(145), { timestamp: 10_000_000, secondsPerBlock: 12.24 });
+    assert.equal(formatCountdown(90061), '1d 1h 1m 1s');
+    assert.equal(formatCountdown(3600), '1h 0s');
+    assert.equal(formatCountdown(60), '1m 0s');
+    assert.equal(formatCountdown(0.1), '1s');
+    assert.equal(formatCountdown(0), 'Closing…');
+    assert.equal(formatCountdown(-2), 'Closing…');
 });
 
 test('snapshot lists include self-voters and incoming-only delegates once each and exclude blocked or spent votes', async () => {

@@ -75,6 +75,18 @@ export function summarizeVotingPower(ready, castWeight) {
     return { ready, readyMajority: majority(ready), total, totalMajority: majority(total) };
 }
 
+export function formatCountdown(seconds) {
+    let remaining = Math.ceil(seconds);
+    if (remaining <= 0) return 'Closing…';
+    const parts = [];
+    for (const [suffix, duration] of [['d', 86400], ['h', 3600], ['m', 60]]) {
+        const count = Math.floor(remaining / duration);
+        if (count) parts.push(count + suffix);
+        remaining %= duration;
+    }
+    return [...parts, remaining + 's'].join(' ');
+}
+
 export function createVoteChecker(ethers, rpc = publicRpc, index = createProposalVoteIndex({ ethers, rpc })) {
     // The deployed Governor's receipt takes both the proposal ID and the voter.
     const governor = new ethers.utils.Interface([
@@ -90,6 +102,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
 
     async function listActive(catalog) {
         const block = Number(await rpc('eth_blockNumber', []));
+        const observedAt = Date.now();
         if (!Number.isSafeInteger(block) || block < 1) throw new Error('Invalid Ethereum block');
         const [[count], [delay]] = await readMany([g('proposalCount'), g('votingDelay')], block);
         const total = Number(count);
@@ -116,7 +129,19 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
         }
         const activeStarts = new Set(proposals.map(proposal => proposal.startBlock));
         for (const start of snapshotCache.keys()) if (!activeStarts.has(start)) snapshotCache.delete(start);
-        return { block, proposals, votingDelay: Number(delay) };
+        return { block, proposals, votingDelay: Number(delay), observedAt };
+    }
+
+    async function readBlockTiming(block) {
+        const span = Math.min(100, block);
+        const [head, past] = await Promise.all([block, block - span].map(height =>
+            rpc('eth_getBlockByNumber', ['0x' + height.toString(16), false])));
+        const timestamp = Number(head.timestamp), earlier = Number(past.timestamp);
+        if (Number(head.number) !== block || Number(past.number) !== block - span
+            || !Number.isSafeInteger(timestamp) || !Number.isSafeInteger(earlier) || earlier <= 0 || timestamp <= earlier) {
+            throw new Error('Invalid block timestamps');
+        }
+        return { timestamp: timestamp * 1000, secondsPerBlock: (timestamp - earlier) / span };
     }
 
     async function readTitles({ proposals, votingDelay }) {
@@ -248,5 +273,5 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
         });
     }
 
-    return { listActive, readTitles, checkWallet, readyWallets, proposalPower };
+    return { listActive, readBlockTiming, readTitles, checkWallet, readyWallets, proposalPower };
 }
