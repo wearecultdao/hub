@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self' https://rpc.mevblocker.io https://cloudflare-eth.com https://ethereum.publicnode.com https://1rpc.io https://eth.drpc.org; object-src 'none'; base-uri 'none';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self' https://rpc.mevblocker.io https://cloudflare-eth.com https://ethereum.publicnode.com https://mainnet.gateway.tenderly.co https://1rpc.io https://eth.drpc.org; object-src 'none'; base-uri 'none';">
     <title>CULT DAO | Burn Tracker</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=5">
     <link rel="stylesheet" href="../shared/site-nav.css?v=16">
     <link rel="stylesheet" href="../shared/entry.css?v=46">
     <link rel="stylesheet" href="../shared/address-identity.css?v=20">
@@ -60,9 +60,9 @@
                             <span class="menu-label">dCULT staking</span>
                             <span class="menu-hint">Opens the staking and returns contract on Etherscan.</span>
                         </a>
-                        <button id="reset-cache-btn" class="menu-item menu-action" type="button" title="Rebuild the local event index if the data feels wrong.">
+                        <button id="reset-cache-btn" class="menu-item menu-action" type="button" title="Reset the local index to the published checkpoint.">
                             <span class="menu-label">Rebuild index</span>
-                            <span class="menu-hint">Use if the burn or return data feels wrong.</span>
+                            <span class="menu-hint">Start again from the verified checkpoint.</span>
                         </button>
                     </div>
                 </div>
@@ -111,11 +111,12 @@
                     </div>
                 </div>
 
+                <p id="status-line" class="status-line burn-index-status muted" role="status">Loading the published burn index…</p>
             </section>
 
             <section class="ui-section latest-burns-section" aria-labelledby="recent-title">
                 <h2 id="recent-title" class="latest-title">
-                    <button id="latest-toggle" class="section-toggle" type="button" aria-expanded="false" aria-controls="recent-burns">
+                    <button id="latest-toggle" class="section-toggle" type="button" aria-expanded="false" aria-controls="recent-burns" disabled>
                         <span>Latest Burn</span>
                         <span id="latest-toggle-label" class="section-toggle-meta">Show all 10</span>
                         <span class="section-toggle-icon" aria-hidden="true">&#9662;</span>
@@ -151,7 +152,7 @@
 
     <script src="matrix-fire-background.js"></script>
     <script src="../shared/ethereum-network.js?v=2"></script>
-    <script src="app.js?v=5"></script>
+    <script type="module" src="app.js?v=6"></script>
     <script src="../shared/delegation-status.js?v=2"></script>
     <script src="../shared/governance-live-state.js?v=4"></script>
     <script src="../shared/wallet-structural-state.js?v=1"></script>

@@ -1,17 +1,9 @@
-const CULT_TOKEN_ADDRESS = '0xf0f9d895aca5c8678f706fb8216fa22957685a13';
-const DCULT_TOKEN_ADDRESS = '0x2d77b594b9bbaed03221f7c63af8c4307432daf1';
-const CULT_CREATION_TX = '0x9b6bc8e16ea2575c54a0abdc96604f50cf4e75c9dd463bef9ce92cc04381d3c9';
-const CULT_CREATION_BLOCK = 14093760;
-const DEAD_WALLETS = Object.freeze([
-    {
-        label: 'Burn Wallet 1',
-        address: '0x000000000000000000000000000000000000dEaD',
-    },
-    {
-        label: 'Burn Wallet 2',
-        address: '0xdEAD000000000000000042069420694206942069',
-    },
-]);
+import {
+    CULT_TOKEN_ADDRESS, BURN_ADDRESSES, BURN_INDEX_VERSION,
+    burnLogFilters, catchUpBurnIndex, compactBurnIndex, selectBurnIndex, verifyBurnCheckpoint,
+} from './burn-index.js?v=1';
+
+const CHECKPOINT_URL = new URL('./burn-checkpoint.json', import.meta.url);
 
 const ERC20_ABI = Object.freeze([
     'function totalSupply() view returns (uint256)',
@@ -20,29 +12,21 @@ const ERC20_ABI = Object.freeze([
 
 const READ_RPCS = Object.freeze([
     { label: 'MevBlocker', url: 'https://rpc.mevblocker.io' },
-    { label: 'Cloudflare', url: 'https://cloudflare-eth.com' },
     { label: 'PublicNode', url: 'https://ethereum.publicnode.com' },
+    { label: 'Tenderly', url: 'https://mainnet.gateway.tenderly.co' },
     { label: '1RPC', url: 'https://1rpc.io/eth' },
     { label: 'dRPC', url: 'https://eth.drpc.org' },
 ]);
 
-const LOG_RPCS = READ_RPCS;
-const LOG_CHUNK_SIZE = 1_000_000;
-
-const CACHE_VERSION = 3;
-const CACHE_KEY = `cultBurnTracker:v${CACHE_VERSION}`;
+const CACHE_KEY = `cultBurnTracker:v${BURN_INDEX_VERSION}`;
 const THEME_STORAGE_KEY = 'cultBurnTrackerTheme';
 const THEME_SEQUENCE = Object.freeze(['fire', 'default', 'publish']);
-const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-const DEPOSIT_TOPIC = ethers.utils.id('Deposit(address,uint256,uint256)');
-const FINALITY_BLOCKS = 8;
 const LEADERBOARD_LIMIT = 10;
 const RECENT_COLLAPSED_LIMIT = 1;
 
-let providerInfo = null;
-let readProvider = null;
-let scanState = createEmptyScanState();
-let latestSafeBlock = CULT_CREATION_BLOCK;
+let preferredRpc = READ_RPCS[0];
+let checkpoint = null;
+let scanState = null;
 let scanInFlight = false;
 let latestBurnsExpanded = false;
 
@@ -53,9 +37,6 @@ const el = {
     burnPercent: document.getElementById('burn-percent'),
     burnPercentBar: document.getElementById('burn-percent-bar'),
     totalSupply: document.getElementById('total-supply'),
-    latestBlock: document.getElementById('latest-block'),
-    burnWallets: document.getElementById('burn-wallets'),
-    scanDetail: document.getElementById('scan-detail'),
     recentBurns: document.getElementById('recent-burns'),
     leaderboard: document.getElementById('leaderboard'),
     returnsLeaderboard: document.getElementById('returns-leaderboard'),
@@ -71,7 +52,7 @@ const el = {
 
 document.addEventListener('DOMContentLoaded', () => {
     applySavedTheme();
-    el.refreshBtn.addEventListener('click', () => initialize({ forceRefresh: true }));
+    el.refreshBtn.addEventListener('click', () => initialize());
     el.resetCacheBtn.addEventListener('click', () => {
         closeUtilityMenu();
         initialize({ rebuildIndex: true });
@@ -89,251 +70,111 @@ document.addEventListener('DOMContentLoaded', () => {
 async function initialize(options = {}) {
     if (scanInFlight) return;
 
-    const { rebuildIndex = false, forceRefresh = false } = options;
+    const { rebuildIndex = false } = options;
+    scanInFlight = true;
     setBusy(true);
-    setStatus('Connecting to public Ethereum RPC...');
+    setStatus('Loading the published burn index…');
 
     try {
-        if (!readProvider || forceRefresh) {
-            ({ provider: readProvider, info: providerInfo } = await getWorkingProvider());
+        if (!checkpoint) {
+            const response = await fetch(CHECKPOINT_URL, { cache: 'no-cache', signal: AbortSignal.timeout(10_000) });
+            if (!response.ok) throw new Error(`Burn checkpoint HTTP ${response.status}`);
+            checkpoint = verifyBurnCheckpoint(await response.json());
         }
-
-        const latestBlock = await readProvider.getBlockNumber();
-        latestSafeBlock = Math.max(CULT_CREATION_BLOCK, latestBlock - FINALITY_BLOCKS);
-        if (el.latestBlock) el.latestBlock.textContent = `Block ${formatInteger(latestBlock)}`;
-        setStatus(`Live via ${providerInfo.label}. Public view, no wallet required.`);
-
-        const chainData = await loadBurnBalances();
-        renderSupply(chainData);
-
-        scanState = rebuildIndex ? createEmptyScanState() : loadScanCache();
+        if (!scanState || rebuildIndex) scanState = selectBurnIndex(checkpoint, rebuildIndex ? null : loadScanCache());
         if (rebuildIndex) saveScanCache(scanState);
+        renderIndexedSupply(checkpoint.supply);
+        setStatus(`Indexed through block ${formatInteger(scanState.scannedToBlock)}. Checking for new events…`);
 
-        renderScanState(chainData.totalBurned);
-        await scanBurnLogs(chainData.totalBurned);
+        const { block, supply, burnedByWallet } = await getFinalizedSupply();
+        if (block < scanState.scannedToBlock) throw new Error('The RPC is behind the index');
+        if (block === scanState.scannedToBlock) verifyBurnBalances(scanState, burnedByWallet);
+
+        await catchUpBurnIndex(scanState, block, {
+            fetchLogs: async (from, to) => {
+                setStatus(`Indexed through block ${formatInteger(scanState.scannedToBlock)}. Checking newer events…`);
+                return Object.fromEntries(await Promise.all(Object.entries(burnLogFilters(from, to))
+                    .map(async ([name, filter]) => [name, await getLogsWithSplit(filter)])));
+            },
+            onChunk: async next => {
+                const verified = next.scannedToBlock === block ? { burnedByWallet } : await readSupplyAt(next.scannedToBlock);
+                verifyBurnBalances(next, verified.burnedByWallet);
+                scanState = next;
+                saveScanCache(next);
+                renderIndexedSupply(supply);
+            },
+        });
+        renderIndexedSupply(supply);
+        setStatus(`Indexed through finalized block ${formatInteger(scanState.scannedToBlock)}.`);
     } catch (error) {
-        console.error(error);
-        setStatus(error?.message || 'Unable to load burn data.', true);
+        console.error('Unable to update the burn index:', error);
+        setStatus(scanState
+            ? `Showing data through block ${formatInteger(scanState.scannedToBlock)}. Could not check for newer events; use Refresh data to retry.`
+            : 'The burn index could not be loaded. Use Refresh data to retry.', true);
     } finally {
+        scanInFlight = false;
         setBusy(false);
     }
 }
 
-async function getWorkingProvider() {
+async function getFinalizedSupply() {
     let lastError = null;
-
-    for (const rpc of READ_RPCS) {
+    for (const rpc of preferredFirst()) {
         try {
-            const provider = new ethers.providers.StaticJsonRpcProvider(
-                rpc.url,
-                { chainId: 1, name: 'homestead' },
-            );
-            const blockNumber = await withTimeout(provider.getBlockNumber(), 8000, `${rpc.label} block number`);
-            if (!Number.isFinite(blockNumber) || blockNumber <= 0) {
-                throw new Error(`${rpc.label} returned an invalid block number`);
-            }
-            return { provider, info: rpc };
+            const head = await rpcFetch(rpc.url, 'eth_getBlockByNumber', ['finalized', false]);
+            const block = Number(head?.number);
+            if (!Number.isSafeInteger(block) || block < scanState.scannedToBlock) throw new Error('Invalid finalized head');
+            const supply = await readSupplyAt(block, [rpc]);
+            preferredRpc = rpc;
+            return { block, ...supply };
         } catch (error) {
             lastError = error;
         }
     }
-
-    throw lastError || new Error('No public Ethereum RPC responded.');
+    throw lastError || new Error('No finalized Ethereum head available');
 }
 
-async function loadBurnBalances() {
-    const cult = new ethers.Contract(CULT_TOKEN_ADDRESS, ERC20_ABI, readProvider);
-    const [totalSupply, ...balances] = await Promise.all([
-        cult.totalSupply(),
-        ...DEAD_WALLETS.map((wallet) => cult.balanceOf(wallet.address)),
-    ]);
-
-    const totalBurned = balances.reduce((sum, balance) => sum.add(balance), ethers.BigNumber.from(0));
-    const wallets = DEAD_WALLETS.map((wallet, index) => ({ ...wallet, balance: balances[index] }));
-
-    return { totalSupply, totalBurned, wallets };
+function preferredFirst() {
+    return [preferredRpc, ...READ_RPCS.filter(rpc => rpc !== preferredRpc)];
 }
 
-function renderSupply({ totalSupply, totalBurned, wallets }) {
+async function readSupplyAt(block, rpcs = preferredFirst()) {
+    const abi = new ethers.utils.Interface(ERC20_ABI);
+    const calls = [
+        abi.encodeFunctionData('totalSupply'),
+        ...BURN_ADDRESSES.map(address => abi.encodeFunctionData('balanceOf', [address])),
+    ];
+    let lastError;
+    for (const rpc of rpcs) {
+        try {
+            const values = await Promise.all(calls.map(data => rpcFetch(rpc.url, 'eth_call', [
+                { to: CULT_TOKEN_ADDRESS, data }, ethers.utils.hexValue(block),
+            ])));
+            if (values.some(value => !ethers.utils.isHexString(value, 32))) throw new Error('Invalid CULT balance response');
+            const [supply, ...burnedByWallet] = values.map(value => ethers.BigNumber.from(value).toString());
+            return { supply, burnedByWallet };
+        } catch (error) { lastError = error; }
+    }
+    throw lastError;
+}
+
+function verifyBurnBalances(state, balances) {
+    if (state.burnedByWallet.some((amount, i) => amount !== balances[i])) {
+        throw new Error('Burn events do not match the on-chain burn balances');
+    }
+}
+
+function renderIndexedSupply(totalSupply) {
+    const totalBurned = scanState.burnedByWallet.reduce((sum, value) => sum.add(value), ethers.BigNumber.from(0));
     const percent = getPercent(totalBurned, totalSupply);
-
     el.totalBurned.textContent = `${formatTokenAmount(totalBurned, 0)} CULT`;
     el.totalSupply.textContent = `${formatTokenAmount(totalSupply, 0)} CULT`;
     el.burnPercent.textContent = `${formatPercentValue(percent.value, 2)}%`;
     el.burnPercentBar.style.width = `${Math.min(percent.value, 100)}%`;
-
-    if (!el.burnWallets) return;
-    el.burnWallets.innerHTML = wallets.map((wallet) => {
-        const walletPercent = getPercent(wallet.balance, totalSupply);
-        return `
-            <article class="wallet-card">
-                <h3>${escapeHtml(wallet.label)}</h3>
-                ${renderAddressLink(wallet.address, 'address-link')}
-                <span class="value">${formatTokenAmount(wallet.balance, 0)} CULT</span>
-                <div class="event-meta">${walletPercent.text}% of total supply</div>
-            </article>
-        `;
-    }).join('');
-}
-
-async function scanBurnLogs(totalBurned) {
-    scanInFlight = true;
-    try {
-        const startBlock = Math.max(CULT_CREATION_BLOCK, Number(scanState.scannedToBlock || CULT_CREATION_BLOCK - 1) + 1);
-
-        if (startBlock > latestSafeBlock) {
-            renderScanState(totalBurned);
-            if (el.scanDetail) el.scanDetail.textContent = `Indexed through block ${formatInteger(scanState.scannedToBlock)}.`;
-            return;
-        }
-
-        let fromBlock = startBlock;
-        while (fromBlock <= latestSafeBlock) {
-            const toBlock = Math.min(fromBlock + LOG_CHUNK_SIZE - 1, latestSafeBlock);
-            setScanProgress(fromBlock - CULT_CREATION_BLOCK, latestSafeBlock - CULT_CREATION_BLOCK);
-            if (el.scanDetail) el.scanDetail.textContent = `Scanning ${formatInteger(fromBlock)} to ${formatInteger(toBlock)} via public RPC...`;
-
-            const [burnLogs, returnLogs, depositLogs] = await Promise.all([
-                getBurnLogs(fromBlock, toBlock),
-                getReturnLogs(fromBlock, toBlock),
-                getDepositLogs(fromBlock, toBlock),
-            ]);
-            const depositMatches = createDepositMatchMap(depositLogs);
-            for (const log of burnLogs) processBurnLog(log);
-            for (const log of returnLogs) processReturnLog(log, depositMatches);
-
-            scanState.scannedToBlock = toBlock;
-            scanState.updatedAt = Date.now();
-            saveScanCache(scanState);
-            renderScanState(totalBurned);
-
-            fromBlock = toBlock + 1;
-            await sleep(50);
-        }
-
-        setScanProgress(1, 1);
-        if (el.scanDetail) el.scanDetail.textContent = `Indexed through block ${formatInteger(scanState.scannedToBlock)}.`;
-    } finally {
-        scanInFlight = false;
-    }
-}
-
-async function getBurnLogs(fromBlock, toBlock) {
-    const toTopics = DEAD_WALLETS.map((wallet) => ethers.utils.hexZeroPad(wallet.address, 32).toLowerCase());
-    const filter = {
-        fromBlock: ethers.utils.hexValue(fromBlock),
-        toBlock: ethers.utils.hexValue(toBlock),
-        address: CULT_TOKEN_ADDRESS,
-        topics: [TRANSFER_TOPIC, null, toTopics],
-    };
-
-    return getLogsWithSplit(filter);
-}
-
-async function getReturnLogs(fromBlock, toBlock) {
-    const filter = {
-        fromBlock: ethers.utils.hexValue(fromBlock),
-        toBlock: ethers.utils.hexValue(toBlock),
-        address: CULT_TOKEN_ADDRESS,
-        topics: [TRANSFER_TOPIC, null, ethers.utils.hexZeroPad(DCULT_TOKEN_ADDRESS, 32).toLowerCase()],
-    };
-
-    return getLogsWithSplit(filter);
-}
-
-async function getDepositLogs(fromBlock, toBlock) {
-    const poolZeroTopic = ethers.utils.hexZeroPad('0x0', 32).toLowerCase();
-    const filter = {
-        fromBlock: ethers.utils.hexValue(fromBlock),
-        toBlock: ethers.utils.hexValue(toBlock),
-        address: DCULT_TOKEN_ADDRESS,
-        topics: [DEPOSIT_TOPIC, null, poolZeroTopic],
-    };
-
-    return getLogsWithSplit(filter);
-}
-
-function processBurnLog(log) {
-    if (!log?.topics || log.topics.length < 3 || !log.data) return;
-
-    const from = topicToAddress(log.topics[1]);
-    const to = topicToAddress(log.topics[2]);
-    const amount = ethers.BigNumber.from(log.data);
-    const key = from.toLowerCase();
-    const current = ethers.BigNumber.from(scanState.leaderboard[key] || '0');
-    const blockNumber = Number.parseInt(String(log.blockNumber), 16);
-    const transactionIndex = Number.parseInt(String(log.transactionIndex || '0x0'), 16);
-    const logIndex = Number.parseInt(String(log.logIndex || '0x0'), 16);
-    const timestamp = log.blockTimestamp ? Number.parseInt(String(log.blockTimestamp), 16) : null;
-
-    scanState.leaderboard[key] = current.add(amount).toString();
-    scanState.eventCount += 1;
-    const event = {
-        amount: amount.toString(),
-        from,
-        to,
-        transactionHash: log.transactionHash,
-        blockNumber,
-        transactionIndex,
-        logIndex,
-        timestamp,
-    };
-
-    updateLatestEvent(scanState.latestBurnByAddress, key, event);
-    scanState.recent.push(event);
-    scanState.recent.sort(sortEventsDesc);
-    scanState.recent = scanState.recent.slice(0, 10);
-}
-
-function createDepositMatchMap(logs) {
-    return logs.reduce((matches, log) => {
-        if (!log?.topics || log.topics.length < 3 || !log.data || !log.transactionHash) return matches;
-
-        const user = topicToAddress(log.topics[1]).toLowerCase();
-        const amount = ethers.BigNumber.from(log.data).toString();
-        const key = createTransferMatchKey(log.transactionHash, user, amount);
-        matches.set(key, (matches.get(key) || 0) + 1);
-        return matches;
-    }, new Map());
-}
-
-function processReturnLog(log, depositMatches) {
-    if (!log?.topics || log.topics.length < 3 || !log.data) return;
-
-    const from = topicToAddress(log.topics[1]);
-    const to = topicToAddress(log.topics[2]);
-    const amount = ethers.BigNumber.from(log.data);
-    const matchKey = createTransferMatchKey(log.transactionHash, from.toLowerCase(), amount.toString());
-    const depositCount = depositMatches.get(matchKey) || 0;
-    if (depositCount > 0) {
-        depositMatches.set(matchKey, depositCount - 1);
-        return;
-    }
-
-    const key = from.toLowerCase();
-    const current = ethers.BigNumber.from(scanState.returnLeaderboard[key] || '0');
-    scanState.returnLeaderboard[key] = current.add(amount).toString();
-    updateLatestEvent(scanState.latestReturnByAddress, key, {
-        amount: amount.toString(),
-        from,
-        to,
-        transactionHash: log.transactionHash,
-        blockNumber: Number.parseInt(String(log.blockNumber), 16),
-        transactionIndex: Number.parseInt(String(log.transactionIndex || '0x0'), 16),
-        logIndex: Number.parseInt(String(log.logIndex || '0x0'), 16),
-        timestamp: log.blockTimestamp ? Number.parseInt(String(log.blockTimestamp), 16) : null,
-    });
-}
-
-function renderScanState(totalBurned) {
     renderContributedTotal();
     renderRecent();
     renderLeaderboard(totalBurned);
     renderReturnLeaderboard();
-    setScanProgress(
-        Math.max(0, Number(scanState.scannedToBlock || CULT_CREATION_BLOCK) - CULT_CREATION_BLOCK),
-        Math.max(1, latestSafeBlock - CULT_CREATION_BLOCK),
-    );
 }
 
 function renderRecent() {
@@ -412,15 +253,6 @@ function getTotalReturnContributions() {
         .reduce((sum, amount) => sum.add(ethers.BigNumber.from(amount)), ethers.BigNumber.from(0));
 }
 
-function updateLatestEvent(latestByAddress, addressKey, event) {
-    if (!latestByAddress || !addressKey || !event?.transactionHash) return;
-
-    const current = latestByAddress[addressKey];
-    if (!current || sortEventsDesc(event, current) < 0) {
-        latestByAddress[addressKey] = event;
-    }
-}
-
 function renderTxIconLink(event, label) {
     if (!event?.transactionHash) {
         return '<span class="tx-icon-link tx-icon-link-placeholder" aria-hidden="true"></span>';
@@ -448,7 +280,7 @@ function toggleLatestBurns() {
 
 function updateLatestToggle() {
     if (!el.latestToggle || !el.latestToggleLabel) return;
-    const canExpand = scanState.recent.length > RECENT_COLLAPSED_LIMIT;
+    const canExpand = (scanState?.recent.length || 0) > RECENT_COLLAPSED_LIMIT;
     el.latestToggle.disabled = !canExpand;
     el.latestToggle.setAttribute('aria-expanded', String(latestBurnsExpanded && canExpand));
     el.latestToggleLabel.textContent = latestBurnsExpanded && canExpand ? 'Show latest' : 'Show all 10';
@@ -486,7 +318,7 @@ function renderLeaderboard(totalBurned) {
 
 async function rpcFetch(url, method, params) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 18_000);
+    const timeoutId = setTimeout(() => controller.abort(), 8_000);
 
     try {
         const response = await fetch(url, {
@@ -496,95 +328,55 @@ async function rpcFetch(url, method, params) {
             signal: controller.signal,
         });
 
-        if (!response.ok) throw new Error(`${method} failed with HTTP ${response.status}`);
-        const payload = await response.json();
-        if (payload.error) throw new Error(payload.error.message || `${method} failed`);
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || payload?.result == null || payload.error) {
+            throw new Error(payload?.error?.message || `${method} failed with HTTP ${response.status}`);
+        }
         return payload.result;
     } finally {
         clearTimeout(timeoutId);
     }
 }
 
-async function getLogsWithSplit(filter) {
+async function getLogsWithSplit(filter, depth = 0) {
     let lastError = null;
-    let rangeError = null;
+    let resultLimit = false;
 
-    for (const rpc of LOG_RPCS) {
+    for (const rpc of preferredFirst()) {
         try {
-            return await rpcFetch(rpc.url, 'eth_getLogs', [filter]);
+            const logs = await rpcFetch(rpc.url, 'eth_getLogs', [filter]);
+            if (!Array.isArray(logs)) throw new Error('Invalid Ethereum log response');
+            if (logs.length >= 1000) {
+                resultLimit = true;
+                throw new Error('The event log response may be truncated');
+            }
+            preferredRpc = rpc;
+            return logs;
         } catch (error) {
             lastError = error;
-            if (isRangeLimitError(error)) rangeError = error;
+            if (/query returned more than|response size exceeded|too many results/i.test(error.message)) resultLimit = true;
         }
     }
 
-    try {
-        if (!rangeError) throw lastError;
-        const fromBlock = Number.parseInt(String(filter.fromBlock), 16);
-        const toBlock = Number.parseInt(String(filter.toBlock), 16);
-        if (fromBlock >= toBlock) throw rangeError;
-
-        const midpoint = Math.floor((fromBlock + toBlock) / 2);
-        const [left, right] = await Promise.all([
-            getLogsWithSplit({
-                ...filter,
-                fromBlock: ethers.utils.hexValue(fromBlock),
-                toBlock: ethers.utils.hexValue(midpoint),
-            }),
-            getLogsWithSplit({
-                ...filter,
-                fromBlock: ethers.utils.hexValue(midpoint + 1),
-                toBlock: ethers.utils.hexValue(toBlock),
-            }),
-        ]);
-        return left.concat(right);
-    } catch (error) {
-        throw error || lastError || new Error('Unable to fetch event logs.');
-    }
-}
-
-function isRangeLimitError(error) {
-    return /more than 10000|query returned more than|response size exceeded|too many results|block range|limit exceeded|exceed/i.test(error?.message || '');
-}
-
-function createEmptyScanState() {
-    return {
-        version: CACHE_VERSION,
-        creationTx: CULT_CREATION_TX,
-        scannedToBlock: CULT_CREATION_BLOCK - 1,
-        eventCount: 0,
-        leaderboard: {},
-        returnLeaderboard: {},
-        latestBurnByAddress: {},
-        latestReturnByAddress: {},
-        recent: [],
-        updatedAt: null,
-    };
+    const from = Number(filter.fromBlock), to = Number(filter.toBlock);
+    if (!resultLimit || from >= to || depth >= 4) throw lastError || new Error('Unable to fetch event logs');
+    const midpoint = Math.floor((from + to) / 2);
+    const left = await getLogsWithSplit({ ...filter, toBlock: ethers.utils.hexValue(midpoint) }, depth + 1);
+    const right = await getLogsWithSplit({ ...filter, fromBlock: ethers.utils.hexValue(midpoint + 1) }, depth + 1);
+    return left.concat(right);
 }
 
 function loadScanCache() {
     try {
-        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-        if (!cached || cached.version !== CACHE_VERSION || cached.creationTx !== CULT_CREATION_TX) {
-            return createEmptyScanState();
-        }
-        return {
-            ...createEmptyScanState(),
-            ...cached,
-            leaderboard: cached.leaderboard && typeof cached.leaderboard === 'object' ? cached.leaderboard : {},
-            returnLeaderboard: cached.returnLeaderboard && typeof cached.returnLeaderboard === 'object' ? cached.returnLeaderboard : {},
-            latestBurnByAddress: cached.latestBurnByAddress && typeof cached.latestBurnByAddress === 'object' ? cached.latestBurnByAddress : {},
-            latestReturnByAddress: cached.latestReturnByAddress && typeof cached.latestReturnByAddress === 'object' ? cached.latestReturnByAddress : {},
-            recent: Array.isArray(cached.recent) ? cached.recent.slice(0, 10) : [],
-        };
+        return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     } catch {
-        return createEmptyScanState();
+        return null;
     }
 }
 
 function saveScanCache(state) {
     try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ baseHash: checkpoint.blockHash, state: compactBurnIndex(state) }));
     } catch (error) {
         console.warn('Unable to persist burn index cache:', error);
     }
@@ -710,12 +502,6 @@ function setStatus(message, danger = false) {
     el.statusLine.classList.toggle('danger-text', danger);
 }
 
-function setScanProgress(done, total) {
-    if (!el.scanProgressFill) return;
-    const percent = total <= 0 ? 0 : Math.max(0, Math.min(100, (done / total) * 100));
-    el.scanProgressFill.style.width = `${percent}%`;
-}
-
 function getPercent(part, total) {
     const bnPart = ethers.BigNumber.from(part || 0);
     const bnTotal = ethers.BigNumber.from(total || 0);
@@ -774,14 +560,6 @@ function shortAddress(address) {
 
 function shortHash(hash) {
     return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
-}
-
-function topicToAddress(topic) {
-    return ethers.utils.getAddress(`0x${String(topic).slice(-40)}`);
-}
-
-function createTransferMatchKey(txHash, from, amount) {
-    return `${String(txHash).toLowerCase()}:${String(from).toLowerCase()}:${amount}`;
 }
 
 function addressUrl(address) {
@@ -861,12 +639,6 @@ async function copyTextToClipboard(text) {
     if (!copied) throw new Error('Clipboard copy was rejected');
 }
 
-function sortEventsDesc(a, b) {
-    return (b.blockNumber - a.blockNumber)
-        || ((b.transactionIndex || 0) - (a.transactionIndex || 0))
-        || ((b.logIndex || 0) - (a.logIndex || 0));
-}
-
 function compareBigNumbersDesc(a, b) {
     if (a.eq(b)) return 0;
     return a.gt(b) ? -1 : 1;
@@ -880,20 +652,4 @@ function escapeHtml(value) {
         '"': '&quot;',
         "'": '&#39;',
     }[char]));
-}
-
-function withTimeout(promise, ms, label) {
-    let timeoutId;
-    const timeout = new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
-    });
-
-    return Promise.race([
-        Promise.resolve(promise).finally(() => clearTimeout(timeoutId)),
-        timeout,
-    ]);
-}
-
-function sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
 }
