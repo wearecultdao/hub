@@ -23,7 +23,8 @@ for (const path of ['', 'legacy/v1/']) {
         const proposer = '0xabc';
         const state = { PENDING: 0, ACTIVE: active, SUCCEEDED: 4, QUEUED: 5 };
         let eligible = true;
-        const render = runInNewContext(`${functions(source, ['getProposalActionsHtml'])}\ngetProposalActionsHtml`, {
+        const helpers = path ? [] : ['getDirectVoteButtonsHtml', 'wrapProposalActionButtons'];
+        const render = runInNewContext(`${functions(source, [...helpers, 'getProposalActionsHtml'])}\ngetProposalActionsHtml`, {
             ...policy, PROPOSAL_STATES: state, liveProposalIds: new Set([201, 202, 203, 212, 300]),
             userDCultBalance: { gt: () => eligible }, isBatchApiAvailable: () => false,
             getBatchApiNoticeHtml: () => '', isUserGuardian: true, userAddress: proposer,
@@ -80,6 +81,108 @@ for (const path of ['', 'legacy/v1/']) {
         assert.match(html, /id="details-submit-proposal" hidden/);
         assert.match(html, /id="proposal-submission-controls" hidden disabled/);
         assert.doesNotMatch(html, /proposal-submission-pause|disabled in the Hub/);
-        assert.match(html, /app\.js\?v=governance-actions-4/);
+        assert.match(html, path ? /app\.js\?v=governance-actions-4/ : /app\.js\?v=governance-actions-5/);
     });
 }
+
+const hubSource = readFileSync(new URL('app.js', root), 'utf8');
+const hydrateSource = functions(hubSource, ['getDirectVoteButtonsHtml', 'wrapProposalActionButtons', 'hydrateDelegatedVoteButtons']);
+const liveProposal = { id: 213, state: active, startBlock: 26590230 };
+
+function delegatedVoteHarness({
+    readVotes = async () => ({ gt: () => true }),
+    group = null,
+    address = '0x0Fe4',
+    ownStake = false,
+    live = true,
+    votingEnabled = true,
+} = {}) {
+    const reads = [], warnings = [];
+    const context = {
+        userAddress: address,
+        provider: {},
+        userDCultBalance: { isZero: () => !ownStake },
+        PROPOSAL_STATES: { ACTIVE: active },
+        isHubVoteEnabled: () => votingEnabled,
+        liveProposalIds: new Set(live ? [213, 214] : []),
+        walletRefreshSequence: 1,
+        ethers: { Contract: class {
+            getPastVotes(...args) {
+                reads.push(args);
+                return readVotes(...args);
+            }
+        } },
+        DCULT_TOKEN_ADDRESS: '0xdcult',
+        DCULT_ABI: [],
+        DOMPurify: { sanitize: html => html },
+        console: { warn: (...args) => warnings.push(args) },
+    };
+    const container = { isConnected: true, innerHTML: '', querySelector: () => group };
+    const hydrate = runInNewContext(`${hydrateSource}\nhydrateDelegatedVoteButtons`, context);
+    return { hydrate, container, context, reads, warnings };
+}
+
+test('main Hub: a zero-balance wallet gets direct voting buttons only where it has snapshot voting power', async () => {
+    const { hydrate, container, reads } = delegatedVoteHarness({
+        readVotes: async (_, block) => ({ gt: () => block === liveProposal.startBlock }),
+    });
+    const newer = { id: 214, state: active, startBlock: 26600000 };
+    const newerContainer = { ...container };
+    await Promise.all([hydrate(liveProposal, container), hydrate(newer, newerContainer)]);
+    assert.deepEqual(reads, [['0x0Fe4', liveProposal.startBlock], ['0x0Fe4', newer.startBlock]]);
+    assert.match(container.innerHTML, /vote-for-btn/);
+    assert.match(container.innerHTML, /vote-against-btn/);
+    assert.equal((container.innerHTML.match(/data-delegated-vote-only/g) || []).length, 2);
+    assert.doesNotMatch(container.innerHTML, /sig-btn|push-votes-btn/);
+    assert.equal(newerContainer.innerHTML, '');
+});
+
+test('main Hub: delegated voting preserves any existing proposal actions', async () => {
+    const inserted = [];
+    const group = { insertAdjacentHTML: (...args) => inserted.push(args) };
+    const { hydrate, container } = delegatedVoteHarness({ group });
+    container.innerHTML = 'existing actions';
+    await hydrate(liveProposal, container);
+    assert.equal(container.innerHTML, 'existing actions');
+    assert.equal(inserted.length, 1);
+    assert.equal(inserted[0][0], 'afterbegin');
+    assert.match(inserted[0][1], /vote-for-btn/);
+    assert.match(inserted[0][1], /vote-against-btn/);
+});
+
+test('main Hub: no extra snapshot reads for stakers, disconnected wallets, or proposals that are not votable', async () => {
+    for (const [options, proposal] of [
+        [{ ownStake: true }, liveProposal],
+        [{ address: null }, liveProposal],
+        [{ live: false }, liveProposal],
+        [{ votingEnabled: false }, liveProposal],
+        [{}, { ...liveProposal, state: 0 }],
+        [{}, { ...liveProposal, state: 3 }],
+    ]) {
+        const { hydrate, container, reads } = delegatedVoteHarness(options);
+        await hydrate(proposal, container);
+        assert.deepEqual(reads, []);
+        assert.equal(container.innerHTML, '');
+    }
+});
+
+test('main Hub: does not show delegated vote buttons after a failed or stale read', async () => {
+    const failed = delegatedVoteHarness({ readVotes: async () => { throw new Error('RPC unavailable'); } });
+    await failed.hydrate(liveProposal, failed.container);
+    assert.equal(failed.container.innerHTML, '');
+    assert.equal(failed.warnings.length, 1);
+
+    for (const invalidate of [
+        ({ context }) => { context.userAddress = '0xOther'; },
+        ({ context }) => { context.walletRefreshSequence += 1; },
+        ({ container }) => { container.isConnected = false; },
+    ]) {
+        let finish;
+        const stale = delegatedVoteHarness({ readVotes: () => new Promise(resolve => { finish = resolve; }) });
+        const pending = stale.hydrate(liveProposal, stale.container);
+        invalidate(stale);
+        finish({ gt: () => true });
+        await pending;
+        assert.equal(stale.container.innerHTML, '');
+    }
+});

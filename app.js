@@ -322,6 +322,11 @@ async function connectWallet({ requestAccounts = true } = {}) {
     if (typeof window.ethereum === 'undefined') return alert('Please install MetaMask or another Ethereum wallet.');
     setupWalletProviderListeners();
     const refreshSequence = ++walletRefreshSequence;
+    document.querySelectorAll('[data-delegated-vote-only]').forEach(button => {
+        const group = button.parentElement;
+        button.remove();
+        if (!group.children.length) group.remove();
+    });
     try {
         const walletProvider = new ethers.providers.Web3Provider(window.ethereum, 'any');
         const accounts = await walletProvider.send(requestAccounts ? 'eth_requestAccounts' : 'eth_accounts', []);
@@ -1223,6 +1228,18 @@ function refreshPastProposalView() {
         loadMoreBtn.style.display = proposalsToDisplay.length < pastProposals.length ? 'block' : 'none';
     }
 }
+function getDirectVoteButtonsHtml(delegatedOnly = false) {
+    const marker = delegatedOnly ? ' data-delegated-vote-only' : '';
+    return `
+        <button class="btn2 vote-for-btn" data-requires-ethereum${marker}>Approve</button>
+        <button class="btn2 vote-against-btn" data-requires-ethereum${marker}>Reject</button>
+    `;
+}
+
+function wrapProposalActionButtons(buttonsHtml) {
+    return buttonsHtml ? `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>` : '';
+}
+
 function getProposalActionsHtml(proposal) {
     const active = proposal.state === PROPOSAL_STATES.ACTIVE;
     const votingEnabled = isHubVoteEnabled(proposal.id);
@@ -1235,10 +1252,7 @@ function getProposalActionsHtml(proposal) {
 
     if (active && votingEnabled) {
         if (canVote) {
-             buttonsHtml += `
-                <button class="btn2 vote-for-btn" data-requires-ethereum>Approve</button>
-                <button class="btn2 vote-against-btn" data-requires-ethereum>Reject</button>
-            `;
+            buttonsHtml += getDirectVoteButtonsHtml();
             if (batchApiReady) {
                  buttonsHtml += `
                     <button class="btn2 vote-for-sig-btn" style="border-style:dashed;" data-requires-ethereum>Approve (Sig)</button>
@@ -1259,7 +1273,32 @@ function getProposalActionsHtml(proposal) {
         buttonsHtml += `<button class="btn2 execute-btn" data-requires-ethereum>Execute</button>`;
     }
 
-    return buttonsHtml ? `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>` : '';
+    return wrapProposalActionButtons(buttonsHtml);
+}
+
+async function hydrateDelegatedVoteButtons(proposal, actionsContainer) {
+    if (!userAddress || !provider || !userDCultBalance.isZero()
+        || proposal.state !== PROPOSAL_STATES.ACTIVE || !isHubVoteEnabled(proposal.id)
+        || !liveProposalIds.has(Number(proposal.id))) return;
+
+    const address = userAddress;
+    const refreshSequence = walletRefreshSequence;
+    try {
+        const dCultContract = new ethers.Contract(DCULT_TOKEN_ADDRESS, DCULT_ABI, provider);
+        const snapshotVotes = await dCultContract.getPastVotes(address, proposal.startBlock);
+        if (!snapshotVotes.gt(0) || !actionsContainer.isConnected || address !== userAddress
+            || refreshSequence !== walletRefreshSequence || !userDCultBalance.isZero()) return;
+
+        const buttonsHtml = getDirectVoteButtonsHtml(true);
+        const group = actionsContainer.querySelector('.button-group');
+        if (group) {
+            group.insertAdjacentHTML('afterbegin', DOMPurify.sanitize(buttonsHtml));
+        } else {
+            actionsContainer.innerHTML = DOMPurify.sanitize(wrapProposalActionButtons(buttonsHtml), { ADD_ATTR: ['style'] });
+        }
+    } catch (error) {
+        console.warn(`Could not read voting power for proposal ${proposal.id}:`, error);
+    }
 }
 function renderProposals(proposals, targetElement, { isActiveList = false, searchTerm = '' } = {}) {
     targetElement.innerHTML = '';
@@ -1356,6 +1395,7 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
             const actionButtonsHtml = getProposalActionsHtml(proposal);
             const actionsContainer = propDiv.querySelector('.proposal-actions-container');
             actionsContainer.innerHTML = DOMPurify.sanitize(actionButtonsHtml, { ADD_ATTR: ['style'] });
+            void hydrateDelegatedVoteButtons(proposal, actionsContainer);
         }
         targetElement.appendChild(proposalEl);
     });
