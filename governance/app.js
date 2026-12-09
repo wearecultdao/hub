@@ -1,3 +1,5 @@
+import { createAnalyticsRpc, readAnalyticsLogs, PUBLIC_LOG_WINDOW } from './public-rpc.js?v=1';
+
 const GOVERNOR_ADDRESS = '0x0831172b9b136813b0b35e7cc898b1398bb4d7e7';
 const DCULT_ADDRESS = '0x2d77b594b9bbaed03221f7c63af8c4307432daf1';
 const BATCH_VOTE_ADDRESS = '0x4aD54f4bb255529396Bd9506233d9Fb916A38975';
@@ -64,15 +66,7 @@ const PROPOSAL_STATES = Object.freeze([
     'Executed',
 ]);
 
-const READ_RPCS = Object.freeze([
-    { label: 'MevBlocker', url: 'https://rpc.mevblocker.io' },
-    { label: 'PublicNode', url: 'https://ethereum.publicnode.com' },
-    { label: '1RPC', url: 'https://1rpc.io/eth' },
-    { label: 'dRPC', url: 'https://eth.drpc.org' },
-    { label: 'Cloudflare', url: 'https://cloudflare-eth.com' },
-]);
-
-const FINALITY_BLOCKS = 8;
+const analyticsRpc = createAnalyticsRpc();
 const VOTE_LOG_CHUNK_SIZE = 80_000;
 const HISTORY_LOG_CHUNK_SIZE = 600_000;
 const CACHE_VERSION = 6;
@@ -119,10 +113,13 @@ let cultContract = null;
 let multicallContract = null;
 let latestSafeBlock = DCULT_START_BLOCK;
 let latestBlock = DCULT_START_BLOCK;
+let analyticsReady = false;
 let cache = createEmptyCache();
 let scanInFlight = false;
+let guardianRefreshMessage = '';
 let cultSupplyIndexPromise = null;
 let currentRows = [];
+const voteWindows = new Map();
 let delegationCheckerUsedThisSession = false;
 let expandedProposalDetails = new Set();
 let expandedProposals = new Set();
@@ -505,20 +502,22 @@ async function initialize(options = {}) {
     if (scanInFlight) return;
 
     scanInFlight = true;
+    analyticsReady = false;
+    voteWindows.clear();
     setBusy(true);
-    setStatus(readProvider ? `Connecting via ${providerInfo?.label || 'provider'}...` : 'Connect a wallet to scan with your wallet RPC.');
-    setIndexStatus(readProvider ? 'Checking...' : 'Idle', '');
+    setStatus('Checking finalized Ethereum data…');
+    setIndexStatus('Checking...', '');
 
     try {
-        if (!readProvider) {
-            renderDisconnectedState();
-            return;
-        }
-
-        if (providerMode === 'public' && options.forceRefresh) {
+        let finalized;
+        if (!readProvider || options.usePublic || (providerMode === 'public' && options.forceRefresh)) {
             const working = await getWorkingProvider();
             readProvider = working.provider;
             providerInfo = working.info;
+            finalized = working.finalized;
+            providerMode = 'public';
+            connectedAddress = '';
+            updateConnectButton();
         }
 
         governorContract = new ethers.Contract(GOVERNOR_ADDRESS, GOVERNOR_ABI, readProvider);
@@ -526,8 +525,10 @@ async function initialize(options = {}) {
         cultContract = new ethers.Contract(CULT_ADDRESS, ERC20_VIEW_ABI, readProvider);
         multicallContract = new ethers.Contract(MULTICALL3_ADDRESS, MULTICALL3_ABI, readProvider);
 
-        latestBlock = await withTimeout(readProvider.getBlockNumber(), 10_000, `${providerInfo.label} latest block`);
-        latestSafeBlock = Math.max(DCULT_START_BLOCK, latestBlock - FINALITY_BLOCKS);
+        finalized ??= await withTimeout(readProvider.send('eth_getBlockByNumber', ['finalized', false]), 10_000, 'Finalized Ethereum block');
+        latestSafeBlock = Number(finalized?.number);
+        if (!Number.isSafeInteger(latestSafeBlock) || latestSafeBlock < DCULT_START_BLOCK) throw new Error('Invalid finalized Ethereum block');
+        latestBlock = latestSafeBlock;
         setStatus(getProviderStatusText());
 
         if (options.rebuildIndex) {
@@ -536,10 +537,13 @@ async function initialize(options = {}) {
         } else {
             cache = await loadCache();
         }
+        analyticsReady = true;
         setIndexStatus(Object.keys(cache.proposals || {}).length ? 'Checking...' : 'Indexing...', Object.keys(cache.proposals || {}).length ? '' : 'indexing');
 
+        const guardians = startGuardianOverviewRefresh(latestSafeBlock);
         startCultSupplyTimelineIndex();
         await loadAndRenderProposalWindow();
+        await guardians;
         renderGuardianOverview();
     } catch (error) {
         console.error(error);
@@ -573,28 +577,19 @@ async function connectWalletAndInitialize() {
 }
 
 async function autoUseAuthorizedWallet() {
-    if (!window.ethereum) {
-        renderDisconnectedState();
-        return;
-    }
-
-    if (!window.CultWalletSession?.read().connected) {
-        renderDisconnectedState();
-        return;
-    }
-
-    try {
-        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-        if (!Array.isArray(accounts) || !accounts.length) {
-            renderDisconnectedState();
-            return;
+    renderDisconnectedState();
+    if (window.ethereum && window.CultWalletSession?.read().connected) {
+        try {
+            const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+            if (Array.isArray(accounts) && accounts.length) {
+                await useInjectedWalletProvider();
+                return initialize({ forceRefresh: true });
+            }
+        } catch (error) {
+            if (error?.code !== 'WRONG_NETWORK') console.warn('Wallet RPC unavailable; using public Ethereum reads.', error);
         }
-
-        await useInjectedWalletProvider();
-        await initialize({ forceRefresh: true });
-    } catch (error) {
-        if (error?.code !== 'WRONG_NETWORK') renderDisconnectedState();
     }
+    return initializePublicRpc();
 }
 
 async function useInjectedWalletProvider() {
@@ -623,27 +618,10 @@ async function useInjectedWalletProvider() {
 }
 
 async function initializePublicRpc(options = {}) {
-    if (scanInFlight) return;
-
-    try {
-        setBusy(true);
-        setStatus('Connecting to public Ethereum RPC...');
-        const working = await getWorkingProvider();
-        readProvider = working.provider;
-        providerInfo = working.info;
-        providerMode = 'public';
-        connectedAddress = '';
-        updateConnectButton();
-        await initialize({ ...options, forceRefresh: false });
-    } catch (error) {
-        console.error(error);
-        setStatus(error?.message || 'Public RPC connection failed.', true);
-    } finally {
-        setBusy(false);
-    }
+    return initialize({ ...options, usePublic: true });
 }
 
-function renderDisconnectedState(message = 'Connect a wallet to scan with your wallet RPC. Public RPC is available from the menu as a fallback.') {
+function renderDisconnectedState(message = 'Showing cached data while connecting to public Ethereum RPC…') {
     setStatus(message, message.startsWith('Switch'));
     const latestCachedId = Math.max(0, ...Object.keys(cache.proposals || {}).map(Number));
     const scope = el.proposalScope.value;
@@ -677,7 +655,7 @@ function getProviderStatusText() {
     if (providerMode === 'wallet') {
         return `Live via wallet RPC${connectedAddress ? ` (${shortAddress(connectedAddress)})` : ''}.`;
     }
-    return `Live via ${providerInfo.label}. Public fallback mode.`;
+    return 'Live via public Ethereum RPC. No wallet required.';
 }
 
 function exportStaticDataset() {
@@ -708,9 +686,10 @@ function exportStaticDataset() {
 }
 
 async function loadAndRenderProposalWindow() {
-    const latestProposalCount = await governorContract.proposalCount();
+    const blockTag = latestSafeBlock;
+    const latestProposalCount = await governorContract.proposalCount({ blockTag });
     const latestProposalId = latestProposalCount.toNumber();
-    const votingDelayValue = await governorContract.votingDelay().catch(() => ethers.BigNumber.from(0));
+    const votingDelayValue = await governorContract.votingDelay({ blockTag }).catch(() => ethers.BigNumber.from(0));
     const votingDelay = votingDelayValue.toNumber();
     const scope = el.proposalScope.value;
     const targetValidCount = scope === 'all' ? latestProposalId : Math.min(latestProposalId, Number(scope) || 20);
@@ -728,6 +707,7 @@ async function loadAndRenderProposalWindow() {
     }
 
     let changed = false;
+    let missingProposals = 0;
     for (let proposalId = latestProposalId; proposalId > 0; proposalId -= 1) {
         if (scope !== 'all' && rowsById.size >= targetValidCount && proposalId < getLowestRowId(rowsById)) break;
 
@@ -739,8 +719,9 @@ async function loadAndRenderProposalWindow() {
             if (row) {
                 rowsById.set(proposalId, row);
                 changed = true;
-            }
+            } else missingProposals++;
         } catch (error) {
+            missingProposals++;
             console.warn(`Proposal ${proposalId} skipped`, error);
         }
 
@@ -774,9 +755,11 @@ async function loadAndRenderProposalWindow() {
         changed = true;
     }
     if (changed) await saveCache(cache);
+    if (missingProposals) errors.push(`${formatInteger(missingProposals)} proposal reads did not finish.`);
     const incomplete = errors.length || snapshotRows.some((row) => row.scanError);
     setIndexStatus(incomplete ? 'Some data not indexed' : 'Indexed', incomplete ? 'error' : 'indexed');
-    setStatus(incomplete ? `${getProviderStatusText()} ${errors.join(' · ') || 'Some vote scans did not finish.'}` : getProviderStatusText(), Boolean(incomplete));
+    setStatus(incomplete ? `${getProviderStatusText()} ${errors.join(' · ') || 'Some vote scans did not finish.'}`
+        : `${getProviderStatusText()} Indexed through finalized block ${formatInteger(blockTag)}.`, Boolean(incomplete));
     currentRows = rows;
     renderDashboard(rows);
 }
@@ -837,7 +820,10 @@ function isCachedProposalComplete(row) {
     const endBlock = Number(row?.proposal?.endBlock || 0);
     const targetToBlock = Math.min(endBlock, latestSafeBlock);
     const scannedToBlock = Number(row?.scannedToBlock || 0);
-    return scannedToBlock >= targetToBlock
+    // A proposal can still be Active at its end block; read its state again
+    // once a block beyond the deadline is finalized.
+    if (Number(row?.proposal?.state) === 1 && latestSafeBlock > endBlock) return false;
+    return !row?.scanError && scannedToBlock >= targetToBlock
         && hasCachedDelegateDutyMetrics(row)
         && hasCachedHolderSnapshotMetrics(row)
         && hasCachedDelegateOwnPower(row);
@@ -956,8 +942,8 @@ async function getSnapshotTotalSupply(blockNumber) {
 async function fetchProposal(proposalId) {
     try {
         const [data, state] = await Promise.all([
-            governorContract.proposals(proposalId),
-            governorContract.state(proposalId),
+            governorContract.proposals(proposalId, { blockTag: latestSafeBlock }),
+            governorContract.state(proposalId, { blockTag: latestSafeBlock }),
         ]);
 
         if (!data.proposer || data.proposer.toLowerCase() === ZERO_ADDRESS) return null;
@@ -1035,12 +1021,20 @@ function titleFromDescription(description, proposalId) {
 
 async function getVoteCastLogs(fromBlock, toBlock) {
     if (fromBlock > toBlock) return [];
-    return getLogsWithSplit({
-        address: GOVERNOR_ADDRESS,
-        topics: [VOTE_CAST_TOPIC],
-        fromBlock: ethers.utils.hexValue(fromBlock),
-        toBlock: ethers.utils.hexValue(toBlock),
-    }, VOTE_LOG_CHUNK_SIZE);
+    const windows = [];
+    for (let start = Math.floor(fromBlock / PUBLIC_LOG_WINDOW) * PUBLIC_LOG_WINDOW; start <= toBlock; start += PUBLIC_LOG_WINDOW) {
+        const end = Math.min(latestSafeBlock, start + PUBLIC_LOG_WINDOW - 1);
+        if (!voteWindows.has(start)) {
+            const pending = getLogsWithSplit({ address: GOVERNOR_ADDRESS, topics: [VOTE_CAST_TOPIC], fromBlock: start, toBlock: end })
+                .catch(error => { voteWindows.delete(start); throw error; });
+            voteWindows.set(start, pending);
+        }
+        windows.push(voteWindows.get(start));
+    }
+    return (await Promise.all(windows)).flat().filter(log => {
+        const block = parseRpcNumber(log.blockNumber);
+        return block >= fromBlock && block <= toBlock;
+    });
 }
 
 function parseVoteLogsForProposal(logs, proposalId) {
@@ -1699,23 +1693,12 @@ async function fetchVerifiedGuardianSeats(blockNumber) {
 }
 
 async function withGuardianBatchReader(read) {
-    let firstError;
     try {
         return await read(multicallContract);
     } catch (error) {
-        firstError = error;
+        if (providerMode === 'public') throw error; // Already routed through the public pool.
+        return read(new ethers.Contract(MULTICALL3_ADDRESS, MULTICALL3_ABI, createPublicProvider()));
     }
-    // A wallet RPC may support live reads but not state at a past block.
-    for (const rpc of READ_RPCS) {
-        if (providerInfo?.label === rpc.label) continue;
-        try {
-            const provider = new ethers.providers.StaticJsonRpcProvider(rpc.url, { chainId: 1, name: 'homestead' });
-            return await read(new ethers.Contract(MULTICALL3_ADDRESS, MULTICALL3_ABI, provider));
-        } catch {
-            // Keep trying archive-capable providers; do not cache unknown slots as empty.
-        }
-    }
-    throw firstError;
 }
 
 function partitionSnapshotRows(rows) {
@@ -2812,7 +2795,9 @@ function getCultSupplySeries() {
 
 function getCultSupplyPoints() {
     const supplyCache = getCultSupplyCache();
-    return Object.values(supplyCache.samples || {})
+    const samples = { ...supplyCache.samples };
+    if (supplyCache.liveSample) samples[supplyCache.liveSample.block] = supplyCache.liveSample;
+    return Object.values(samples)
         .filter((sample) => sample && Number(sample.block || 0) >= CULT_START_BLOCK)
         .map((sample) => normalizeCultSupplyPoint(sample))
         .filter(Boolean)
@@ -3097,30 +3082,39 @@ function startCultSupplyTimelineIndex() {
 }
 
 async function ensureCultSupplyTimeline() {
-    const supplyCache = getCultSupplyCache();
-    const sampleBlocks = getCultSupplySampleBlocks();
-    const missingBlocks = sampleBlocks.filter((block) => {
-        const sample = supplyCache.samples[String(block)];
+    const targetBlock = latestSafeBlock;
+    const targetCache = cache;
+    const getSupplyCache = () => targetCache.cultSupply;
+    const missingBlocks = getCultSupplySampleBlocks().filter((block) => {
+        const sample = getSupplyCache().samples[String(block)];
         return !sample || sample.lpSupply === undefined;
     });
-    if (!missingBlocks.length) {
-        renderCultSupplyChart();
-        return;
-    }
 
-    renderCultSupplyChart();
+    if (Number(getSupplyCache().liveSample?.block || 0) < targetBlock) {
+        try {
+            const liveSample = await fetchCultSupplySample(targetBlock);
+            if (cache !== targetCache) return;
+            getSupplyCache().liveSample = liveSample;
+            getSupplyCache().updatedAt = Date.now();
+            await saveCache(targetCache);
+            renderCultSupplyChart();
+        } catch (error) {
+            console.warn(`Unable to read the current CULT supply at block ${formatInteger(targetBlock)}`, error);
+        }
+    }
 
     for (const batch of chunkArray(missingBlocks, CULT_SUPPLY_SAMPLE_CONCURRENCY)) {
         await Promise.all(batch.map(async (block) => {
             try {
                 const sample = await fetchCultSupplySample(block);
-                supplyCache.samples[String(block)] = sample;
+                if (cache === targetCache) getSupplyCache().samples[String(block)] = sample;
             } catch (error) {
                 console.warn(`Unable to build CULT supply sample at block ${formatInteger(block)}`, error);
             }
         }));
-        supplyCache.updatedAt = Date.now();
-        await saveCache(cache);
+        if (cache !== targetCache) return;
+        getSupplyCache().updatedAt = Date.now();
+        await saveCache(targetCache);
         renderCultSupplyChart();
         await sleep(35);
     }
@@ -3132,7 +3126,8 @@ async function fetchCultSupplySample(block) {
     const [blockData, totalSupply, stakedSupply, treasuryBalance, lpSupply, ...burnBalances] = await Promise.all([
         withTimeout(readProvider.getBlock(blockTag), 10_000, `CULT supply block ${blockTag}`),
         withTimeout(cultContract.totalSupply({ blockTag }), 15_000, `CULT totalSupply ${blockTag}`),
-        readHistoricalBigNumber(dcultContract.totalSupply({ blockTag }), ethers.BigNumber.from(0), `dCULT totalSupply ${blockTag}`),
+        blockTag < DCULT_START_BLOCK ? ethers.BigNumber.from(0)
+            : withTimeout(dcultContract.totalSupply({ blockTag }), 15_000, `dCULT totalSupply ${blockTag}`),
         withTimeout(cultContract.balanceOf(TREASURY_ADDRESS, { blockTag }), 15_000, `CULT treasury ${blockTag}`),
         withTimeout(cultContract.balanceOf(UNISWAP_PAIR_ADDRESS, { blockTag }), 15_000, `CULT Uniswap pair ${blockTag}`),
         ...CULT_BURN_WALLETS.map((address) => withTimeout(
@@ -3141,6 +3136,7 @@ async function fetchCultSupplySample(block) {
             `CULT burn wallet ${blockTag}`,
         )),
     ]);
+    if (!Number(blockData?.timestamp)) throw new Error(`Missing timestamp for CULT supply block ${blockTag}`);
     const burnedSupply = burnBalances.reduce((sum, balance) => sum.add(balance), ethers.BigNumber.from(0));
     const restSupply = subtractBigNumberFloor(totalSupply, treasuryBalance.add(burnedSupply).add(stakedSupply).add(lpSupply));
     return {
@@ -3153,21 +3149,6 @@ async function fetchCultSupplySample(block) {
         lpSupply: lpSupply.toString(),
         restSupply: restSupply.toString(),
     };
-}
-
-async function readHistoricalBigNumber(promise, fallback, label) {
-    try {
-        return ethers.BigNumber.from(await withTimeout(promise, 15_000, label));
-    } catch (error) {
-        if (isHistoricalEmptyCallError(error)) return ethers.BigNumber.from(fallback || 0);
-        throw error;
-    }
-}
-
-function isHistoricalEmptyCallError(error) {
-    const message = String(error?.message || '');
-    return error?.code === 'CALL_EXCEPTION'
-        || /call revert exception|data="0x"|missing revert data|returned no data|contract not deployed/i.test(message);
 }
 
 function renderProposalRiskChart(rows) {
@@ -6362,20 +6343,22 @@ function renderGuardianOverview(statusOverride = '') {
     if (!el.guardiansOverview || !el.guardiansOverviewStatus) return;
 
     const guardianCache = normalizeGuardianOverviewCache(cache?.guardianOverview);
+    const submitted = getSubmittedProposalsByAddress();
     const rows = Array.isArray(guardianCache.rows)
         ? guardianCache.rows.filter((row) => row?.wallet && ethers.utils.isAddress(row.wallet))
+            .map(row => ({ ...row, submittedProposalIds: submitted.get(row.wallet.toLowerCase()) || [] }))
         : [];
     const blockNumber = Number(guardianCache.blockNumber || 0);
     const hasRows = Boolean(rows.length);
     const isBuilding = Boolean(guardianOverviewPromise);
 
     if (el.refreshGuardiansOverview) {
-        el.refreshGuardiansOverview.disabled = isBuilding || !readProvider;
+        el.refreshGuardiansOverview.disabled = isBuilding || !analyticsReady;
         el.refreshGuardiansOverview.textContent = isBuilding ? 'Refreshing...' : hasRows ? 'Refresh Guardians' : 'Build Guardians';
     }
 
-    if (statusOverride) {
-        el.guardiansOverviewStatus.textContent = statusOverride;
+    if (statusOverride || guardianRefreshMessage) {
+        el.guardiansOverviewStatus.textContent = statusOverride || guardianRefreshMessage;
     } else if (isBuilding) {
         el.guardiansOverviewStatus.textContent = 'Checking the full dCULT ranking and Guardian seats at the latest finalized block. Cached rows stay visible while this runs.';
     } else if (hasRows) {
@@ -6387,7 +6370,7 @@ function renderGuardianOverview(statusOverride = '') {
     } else if (readProvider) {
         el.guardiansOverviewStatus.textContent = 'No guardian overview data yet. Build it once to cache and export it with the historical dataset.';
     } else {
-        el.guardiansOverviewStatus.textContent = 'Connect a wallet or public RPC to build the Guardians Overview.';
+        el.guardiansOverviewStatus.textContent = 'Waiting for public Ethereum data.';
     }
 
     if (!hasRows) {
@@ -6783,29 +6766,25 @@ function getGuardianOverviewViewMode() {
     return guardianOverviewViewMode === 'simple' ? 'simple' : 'detailed';
 }
 
-async function startGuardianOverviewRefresh() {
+async function startGuardianOverviewRefresh(finalizedBlock) {
     if (guardianOverviewPromise) return guardianOverviewPromise;
-    if (scanInFlight) {
-        renderGuardianOverview('The governance index is still updating. Refresh Guardians again when it finishes.');
-        return null;
-    }
-    if (!readProvider || !dcultContract || !cultContract) {
-        renderGuardianOverview('Connect a wallet or public RPC to build the Guardians Overview.');
+    if (!analyticsReady || !readProvider || !dcultContract || !cultContract) {
+        renderGuardianOverview('Waiting for public Ethereum data.');
         return null;
     }
 
+    guardianRefreshMessage = '';
     const providerAtStart = readProvider;
     const cacheAtStart = cache;
     const providerLabel = providerInfo?.label || 'Ethereum provider';
-    let completionStatus = '';
 
     guardianOverviewPromise = (async () => {
-        const finalized = await withTimeout(
-            providerAtStart.send('eth_getBlockByNumber', ['finalized', false]),
-            10_000,
-            `${providerLabel} finalized block`,
-        );
-        const targetBlock = Number(finalized?.number);
+        let targetBlock = finalizedBlock;
+        if (targetBlock == null) {
+            const finalized = providerAtStart.send('eth_getBlockByNumber', ['finalized', false]);
+            const block = await (providerMode === 'public' ? finalized : withTimeout(finalized, 10_000, `${providerLabel} finalized block`));
+            targetBlock = Number(block?.number);
+        }
         if (!Number.isSafeInteger(targetBlock) || targetBlock < SNAPSHOT_CHECKPOINT_BLOCK) {
             throw new Error(`${providerLabel} returned an invalid finalized block`);
         }
@@ -6827,14 +6806,14 @@ async function startGuardianOverviewRefresh() {
             const fallbackOverview = normalizeGuardianOverviewCache(cache?.guardianOverview);
             const fallbackBlock = Number(fallbackOverview.blockNumber || 0);
             const hasFallbackRows = Array.isArray(fallbackOverview.rows) && fallbackOverview.rows.length > 0;
-            completionStatus = fallbackBlock && hasFallbackRows
+            guardianRefreshMessage = fallbackBlock && hasFallbackRows
                 ? `Guardian refresh failed: ${shortError(error)} Showing cached overview from block ${formatInteger(fallbackBlock)}.`
                 : `Guardian refresh failed: ${shortError(error)} No cached overview is available.`;
             return null;
         })
         .finally(() => {
             guardianOverviewPromise = null;
-            renderGuardianOverview(completionStatus);
+            renderGuardianOverview();
         });
 
     renderGuardianOverview();
@@ -7124,7 +7103,6 @@ function getContractGuardianAddress(row) {
 async function fetchCultBalances(addresses, blockNumber) {
     const balances = new Map();
     const candidates = normalizeGuardianCandidateAddresses(addresses);
-    if (!multicallContract) return balances;
 
     for (const addressChunk of chunkArray(candidates, MULTICALL_READ_BATCH_SIZE)) {
         const calls = addressChunk.map((address) => ({
@@ -7132,25 +7110,19 @@ async function fetchCultBalances(addresses, blockNumber) {
             allowFailure: true,
             callData: cultInterface.encodeFunctionData('balanceOf', [address]),
         }));
-        try {
+        const amounts = await withGuardianBatchReader(async contract => {
             const results = await withTimeout(
-                multicallContract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
+                contract.callStatic.aggregate3(calls, { blockTag: blockNumber }),
                 20_000,
                 `CULT batch balances for ${addressChunk.length} wallets`,
             );
-            addressChunk.forEach((address, index) => {
-                try {
-                    const result = results[index];
-                    if (!result?.success) throw new Error('CULT balance unavailable');
-                    const [balance] = cultInterface.decodeFunctionResult('balanceOf', result.returnData);
-                    balances.set(address.toLowerCase(), balance.toString());
-                } catch {
-                    balances.set(address.toLowerCase(), '0');
-                }
+            if (results.length !== calls.length) throw new Error('Incomplete CULT wallet balance results');
+            return results.map(result => {
+                if (!result.success) throw new Error('CULT balance unavailable');
+                return cultInterface.decodeFunctionResult('balanceOf', result.returnData)[0].toString();
             });
-        } catch {
-            addressChunk.forEach((address) => balances.set(address.toLowerCase(), '0'));
-        }
+        });
+        addressChunk.forEach((address, index) => balances.set(address.toLowerCase(), amounts[index]));
     }
     return balances;
 }
@@ -8175,75 +8147,25 @@ function reliabilityDelegateKey(delegatee) {
     return `reliability:${String(delegatee || '').toLowerCase()}`;
 }
 
+function createPublicProvider() {
+    const provider = new ethers.providers.StaticJsonRpcProvider(
+        'https://mainnet.gateway.tenderly.co', { chainId: 1, name: 'homestead' },
+    );
+    provider.send = analyticsRpc;
+    return provider;
+}
+
 async function getWorkingProvider() {
-    let lastError = null;
-
-    for (const rpc of READ_RPCS) {
-        try {
-            const provider = new ethers.providers.StaticJsonRpcProvider(
-                rpc.url,
-                { chainId: 1, name: 'homestead' },
-            );
-            const blockNumber = await withTimeout(provider.getBlockNumber(), 8000, `${rpc.label} block number`);
-            if (!Number.isFinite(blockNumber) || blockNumber <= 0) throw new Error(`${rpc.label} returned an invalid block number`);
-            return { provider, info: rpc };
-        } catch (error) {
-            lastError = error;
-        }
+    const provider = createPublicProvider();
+    const finalized = await provider.send('eth_getBlockByNumber', ['finalized', false]);
+    if (!Number.isSafeInteger(Number(finalized?.number)) || Number(finalized.number) < DCULT_START_BLOCK) {
+        throw new Error('Invalid finalized Ethereum block');
     }
-
-    throw lastError || new Error('No public Ethereum RPC responded.');
+    return { provider, info: { label: 'public Ethereum RPC' }, finalized };
 }
 
 async function getLogsWithSplit(filter, chunkSize) {
-    const fromBlock = parseRpcNumber(filter.fromBlock);
-    const toBlock = parseRpcNumber(filter.toBlock);
-    const maxChunkSize = Number(chunkSize || 0);
-
-    if (maxChunkSize > 0 && toBlock - fromBlock + 1 > maxChunkSize) {
-        const results = [];
-        let cursor = fromBlock;
-        while (cursor <= toBlock) {
-            const chunkToBlock = Math.min(toBlock, cursor + maxChunkSize - 1);
-            const chunkLogs = await getLogsWithSplit({
-                ...filter,
-                fromBlock: ethers.utils.hexValue(cursor),
-                toBlock: ethers.utils.hexValue(chunkToBlock),
-            }, maxChunkSize);
-            results.push(...chunkLogs);
-            cursor = chunkToBlock + 1;
-        }
-        return results;
-    }
-
-    try {
-        return await withTimeout(readProvider.getLogs({
-            ...filter,
-            fromBlock,
-            toBlock,
-        }), 30_000, `eth_getLogs ${formatInteger(fromBlock)}-${formatInteger(toBlock)}`);
-    } catch (error) {
-        if (!isRangeLimitError(error) || fromBlock >= toBlock) throw error;
-
-        const midpoint = Math.min(toBlock - 1, Math.max(fromBlock, Math.floor((fromBlock + toBlock) / 2)));
-        const [left, right] = await Promise.all([
-            getLogsWithSplit({
-                ...filter,
-                fromBlock: ethers.utils.hexValue(fromBlock),
-                toBlock: ethers.utils.hexValue(midpoint),
-            }, chunkSize),
-            getLogsWithSplit({
-                ...filter,
-                fromBlock: ethers.utils.hexValue(midpoint + 1),
-                toBlock: ethers.utils.hexValue(toBlock),
-            }, chunkSize),
-        ]);
-        return left.concat(right);
-    }
-}
-
-function isRangeLimitError(error) {
-    return /more than 10000|query returned more than|response size exceeded|too many results|block range|limit exceeded|exceed|response too large|query timeout|timed out|timeout|rate limit|too many requests/i.test(error?.message || '');
+    return readAnalyticsLogs(filter, chunkSize, analyticsRpc);
 }
 
 function createEmptyCache() {
@@ -8281,6 +8203,7 @@ function createEmptyCultSupplyCache() {
         burnWallets: [...CULT_BURN_WALLETS],
         weekBlockStep: CULT_SUPPLY_WEEK_BLOCK_STEP,
         samples: {},
+        liveSample: null,
         updatedAt: null,
     };
 }
@@ -8711,7 +8634,8 @@ function disconnectWallet() {
     dcultContract = null;
     cultContract = null;
     closeWalletDropdown();
-    renderDisconnectedState('Wallet disconnected locally. Connect again when ready.');
+    renderDisconnectedState('Wallet disconnected. Switching to public Ethereum data…');
+    void initializePublicRpc();
 }
 
 function setStatus(message, danger = false) {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self' https://rpc.mevblocker.io https://cloudflare-eth.com https://ethereum.publicnode.com https://1rpc.io https://eth.drpc.org; object-src 'none'; base-uri 'none';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self' https://mainnet.gateway.tenderly.co https://rpc.mevblocker.io https://ethereum.publicnode.com https://eth.drpc.org; object-src 'none'; base-uri 'none';">
     <title>CULT DAO | Analytics</title>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,8 +97,8 @@
                             <span class="menu-hint">Download historical-cult-governance-data.json.</span>
                         </button>
                         <button id="public-rpc-btn" class="menu-item menu-action" type="button">
-                            <span class="menu-label">Try public RPC</span>
-                            <span class="menu-hint">Fallback only. Wallet RPC is cleaner.</span>
+                            <span class="menu-label">Refresh via public RPC</span>
+                            <span class="menu-hint">Read Ethereum data without connecting a wallet.</span>
                         </button>
                     </div>
                 </div>
@@ -412,7 +412,7 @@
     </div>
 
     <script src="../shared/ethereum-network.js?v=2"></script>
-    <script src="app.js?v=on-chain-guardians-1"></script>
+    <script type="module" src="app.js?v=public-live-refresh-1"></script>
     <script src="restore-historical-data.js?v=1"></script>
     <script src="../shared/delegation-status.js?v=2"></script>
     <script src="../shared/governance-live-state.js?v=4"></script>
