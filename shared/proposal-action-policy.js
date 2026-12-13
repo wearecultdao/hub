@@ -8,3 +8,13 @@ export function isHubVoteEnabled(proposalId) {
     return Number.isSafeInteger(id) && id > 0
         && (HUB_LAST_VOTABLE_PROPOSAL_ID === null || id <= HUB_LAST_VOTABLE_PROPOSAL_ID);
 }
+
+// Pending, Active, Succeeded and Queued are the nonterminal Governor states.
+const CANCELABLE_PROPOSAL_STATES = new Set([0, 1, 4, 5]);
+
+export function canHubCancelProposal(proposal, wallet) {
+    const id = Number(proposal?.id);
+    return Boolean(wallet && proposal?.proposer && Number.isSafeInteger(id) && id > 0
+        && CANCELABLE_PROPOSAL_STATES.has(proposal.state)
+        && proposal.proposer.toLowerCase() === wallet.toLowerCase());
+}

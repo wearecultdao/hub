@@ -6,7 +6,7 @@
 // ============================================================
 
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
-import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled } from '../../shared/proposal-action-policy.js?v=governance-actions-4';
+import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled, canHubCancelProposal } from '../../shared/proposal-action-policy.js?v=cancel-only-1';
 
 // === Imports ===
 import {
@@ -871,12 +871,8 @@ function getProposalActionsHtml(proposal) {
         }
     }
 
-    if ((proposal.state === PROPOSAL_STATES.PENDING || proposal.state === PROPOSAL_STATES.ACTIVE) && isUserGuardian && proposal.proposer.toLowerCase() === userAddress.toLowerCase()) {
+    if (canHubCancelProposal(proposal, userAddress)) {
         buttonsHtml += `<button class="btn2 cancel-btn">Cancel</button>`;
-    } else if (proposal.state === PROPOSAL_STATES.SUCCEEDED) {
-        buttonsHtml += `<button class="btn2 queue-btn">Queue</button>`;
-    } else if (proposal.state === PROPOSAL_STATES.QUEUED) {
-        buttonsHtml += `<button class="btn2 execute-btn">Execute</button>`;
     }
 
     return buttonsHtml ? `<div class="button-group" style="margin-top:20px;padding-top:20px;">${buttonsHtml}</div>` : '';
@@ -962,6 +958,8 @@ function renderProposals(proposals, targetElement, { isActiveList = false, searc
                 propDiv.querySelector('.proposal-timer-container').style.display = 'flex';
                 propDiv.querySelector('.proposal-timer').id = `timer-${proposal.id}`;
             }
+        }
+        if (isActiveList || canHubCancelProposal(proposal, userAddress)) {
             const actionButtonsHtml = getProposalActionsHtml(proposal);
             const actionsContainer = propDiv.querySelector('.proposal-actions-container');
             actionsContainer.innerHTML = DOMPurify.sanitize(actionButtonsHtml, { ADD_ATTR: ['style'] });
@@ -1220,35 +1218,15 @@ async function submitProposal() {
         setTimeout(initialLoad, 4000);
     }
 }
-async function cancelProposal(proposalId) { 
+async function cancelProposal(proposalId) {
+    const proposal = allProposals.find(row => Number(row.id) === Number(proposalId));
+    if (!signer || !canHubCancelProposal(proposal, userAddress)) return;
     if (window.confirm(`Cancel proposal #${proposalId}?`)) {
         openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
         const tx = await sendTransaction(new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, signer), 'cancel', [proposalId]);
         if (tx) {
             await tx.wait();
             showCustomAlert('Proposal canceled!');
-            setTimeout(initialLoad, 4000);
-        }
-    }
-}
-async function queueProposal(proposalId) { 
-    if (window.confirm(`Queue proposal #${proposalId}?`)) {
-        openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
-        const tx = await sendTransaction(new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, signer), 'queue', [proposalId]);
-        if (tx) {
-            await tx.wait();
-            showCustomAlert('Proposal queued!');
-            setTimeout(initialLoad, 4000);
-        }
-    }
-}
-async function executeProposal(proposalId) { 
-    if (window.confirm(`Execute proposal #${proposalId}?`)) {
-        openProposalsState = new Set([...document.querySelectorAll('.proposal .proposal-details[style*="block"]')].map(d => d.closest('.proposal').dataset.proposalId));
-        const tx = await sendTransaction(new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, signer), 'execute', [proposalId]);
-        if (tx) {
-            await tx.wait();
-            showCustomAlert('Proposal executed!');
             setTimeout(initialLoad, 4000);
         }
     }
@@ -1492,9 +1470,7 @@ window.addEventListener('DOMContentLoaded', () => {
         else if (button.classList.contains('vote-against-btn')) castVote(proposalId, 0);
         else if (button.classList.contains('vote-for-sig-btn')) signVote(proposalId, 1);
         else if (button.classList.contains('vote-against-sig-btn')) signVote(proposalId, 0);
-        else if (button.classList.contains('execute-btn')) executeProposal(proposalId);
         else if (button.classList.contains('cancel-btn')) cancelProposal(proposalId);
-        else if (button.classList.contains('queue-btn')) queueProposal(proposalId);
         else if (button.classList.contains('push-votes-btn')) pushAllVotesForProposal(proposalId);
         else if (button.classList.contains('view-details-btn')) { 
             const detailsEl = proposalDiv.querySelector('.proposal-details');

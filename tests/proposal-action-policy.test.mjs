@@ -37,9 +37,15 @@ for (const path of ['', 'legacy/v1/']) {
         for (const status of [state.PENDING, state.SUCCEEDED, state.QUEUED, 3, 7]) {
             assert.doesNotMatch(render({ id: 203, proposer, state: status }), /vote-(for|against)-btn/);
         }
-        assert.match(render({ id: 203, proposer, state: active }), /cancel-btn/);
-        assert.match(render({ id: 203, proposer, state: state.SUCCEEDED }), /queue-btn/);
-        assert.match(render({ id: 203, proposer, state: state.QUEUED }), /execute-btn/);
+        for (const status of [state.PENDING, active, state.SUCCEEDED, state.QUEUED]) {
+            const markup = render({ id: 203, proposer, state: status });
+            assert.match(markup, /cancel-btn/);
+            assert.doesNotMatch(markup, /queue-btn|execute-btn/);
+            assert.doesNotMatch(render({ id: 203, proposer: '0xdef', state: status }), /cancel-btn|queue-btn|execute-btn/);
+        }
+        for (const status of [2, 3, 6, 7]) {
+            assert.doesNotMatch(render({ id: 203, proposer, state: status }), /cancel-btn|queue-btn|execute-btn/);
+        }
         eligible = false;
         assert.doesNotMatch(render({ id: 203, proposer, state: active }), /vote-(for|against)-btn/);
     });
@@ -81,7 +87,13 @@ for (const path of ['', 'legacy/v1/']) {
         assert.match(html, /id="details-submit-proposal" hidden/);
         assert.match(html, /id="proposal-submission-controls" hidden disabled/);
         assert.doesNotMatch(html, /proposal-submission-pause|disabled in the Hub/);
-        assert.match(html, path ? /app\.js\?v=governance-actions-4/ : /app\.js\?v=governance-actions-5/);
+        assert.match(html, /app\.js\?v=cancel-only-1/);
+    });
+
+    test(`${name}: Queue and Execute have no Hub transaction path`, () => {
+        assert.doesNotMatch(source, /queue-btn|execute-btn|queueProposal\(|executeProposal\(/);
+        assert.match(functions(source, ['cancelProposal']), /canHubCancelProposal/);
+        assert.match(functions(source, ['renderProposals']), /if \(isActiveList \|\| .*canHubCancelProposal/);
     });
 }
 
