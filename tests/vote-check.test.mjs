@@ -8,6 +8,8 @@ import { DCULT_TOKEN_ADDRESS } from '../contracts.js';
 class Interface {
     encodeFunctionData(name, args) { return { name, args }; }
     decodeFunctionResult(_name, value) { return value; }
+    getEventTopic(name) { return name; }
+    parseLog(log) { return log; }
 }
 const ethers = { utils: { Interface } };
 const account = digit => '0x' + digit.repeat(40);
@@ -19,10 +21,10 @@ const checkpoint = {
     events: [[120, holder, self]],
 };
 
-function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, guardianVote = null } = {}) {
+function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, guardianVote = null, index } = {}) {
     const checkpoints = new Map([[self, ['50', '130']], [delegate, ['80', '0']], [guardian, ['90', '90']]]);
     const start = id => id === 2 ? 100 : 120;
-    const index = createProposalVoteIndex({ ethers, readCheckpoint: async () => checkpoint });
+    index ??= createProposalVoteIndex({ ethers, readCheckpoint: async () => checkpoint });
     const rpc = async (method, params) => {
         if (method === 'eth_blockNumber') return '0x91';
         if (method === 'eth_getBlockByNumber') {
@@ -149,6 +151,62 @@ test('counted For and Abstain votes still belong to the total after the voter be
         assert.equal(pool.total, 220n);
         assert.equal(pool.totalMajority, 111n);
     }
+});
+
+test('snapshot replay combines events in bounded windows and splits smaller provider limits', async () => {
+    let cursor = 101;
+    const index = createProposalVoteIndex({
+        ethers, readCheckpoint: async () => ({ ...checkpoint, throughBlock: 100, events: [] }),
+        async rpc(method, [filter]) {
+            assert.equal(method, 'eth_getLogs');
+            assert.deepEqual(filter.topics, [['Transfer', 'DelegateChanged']]);
+            const from = Number(filter.fromBlock), to = Number(filter.toBlock);
+            assert.equal(from, cursor);
+            assert.ok(to - from < 1500);
+            if (to - from >= 500) throw new Error('Block range too large');
+            cursor = to + 1;
+            if (from > 1500 || to < 1500) return [];
+            return [{
+                address: DCULT_TOKEN_ADDRESS, blockNumber: 1500, logIndex: 0,
+                name: 'Transfer', args: { from: zero, to: self, value: '7' },
+            }];
+        },
+    });
+    const { voters, supply } = await index.snapshotVotingPower(4521);
+    assert.equal(cursor, 4522);
+    assert.equal(supply, 227n);
+    assert.equal(voters.get(self), 57n);
+});
+
+test('retry rebuilds a truncated delegation history at the same block without a page reload', async () => {
+    let attempts = 0;
+    const index = createProposalVoteIndex({
+        ethers, readCheckpoint: async () => ({ ...checkpoint, throughBlock: 100, events: [] }),
+        async rpc() {
+            if (++attempts === 1) return [];
+            return [{
+                address: DCULT_TOKEN_ADDRESS, blockNumber: 120, logIndex: 0,
+                name: 'DelegateChanged', args: { delegator: holder, toDelegate: self },
+            }];
+        },
+    });
+    const checker = chain({ index });
+    const { block, proposals } = await checker.listActive(new Map());
+    await assert.rejects(checker.proposalPower(proposals[0], block), /differs from the snapshot/);
+    assert.equal((await checker.proposalPower(proposals[0], block)).ready, 130n);
+    assert.deepEqual(await checker.readyWallets(proposals[0], block), [{ address: self, weight: '130' }]);
+    assert.equal(attempts, 2);
+});
+
+test('the published checkpoint covers proposal 214 without fetching older staking events', async () => {
+    const index = createProposalVoteIndex({
+        ethers,
+        readCheckpoint: async () => JSON.parse(readFileSync(new URL('../governance/dcult-snapshot-checkpoint.json', import.meta.url))),
+        rpc: async () => assert.fail('unexpected historical RPC read'),
+    });
+    const { voters, supply } = await index.snapshotVotingPower(26_724_487);
+    assert.equal(voters.size, 189);
+    assert.equal(supply, 818_412_889_017_361_145_773_392_862_544n);
 });
 
 test('the Hub holder checkpoint reproduces the voting population of proposal 194', async () => {

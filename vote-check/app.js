@@ -6,6 +6,7 @@ const list = byId('proposal-list');
 const status = byId('list-status');
 const fieldMessage = byId('field-message');
 const walletButton = byId('use-wallet');
+const refreshButton = byId('refresh');
 const cards = new Map();
 const rosters = new Map();
 const MAX_POWER_READS = 2;
@@ -17,6 +18,12 @@ let address = '', results, walletFailed = false, checkVersion = 0, debounce;
 let usingWallet = false, walletAttempt = 0;
 let powerReads = 0;
 let blockClock;
+
+function updateRefreshButton() {
+    const busy = !!listRequest || powerReads > 0 || [...rosters.values()].some(record => record.rosterPending);
+    refreshButton.disabled = busy;
+    refreshButton.textContent = busy ? 'Refreshing…' : 'Refresh';
+}
 
 function renderWeight(element, raw, placeholder = '') {
     if (raw == null) {
@@ -87,6 +94,7 @@ async function openRoster(proposal, card) {
     if (listFailed || record?.block !== view.block || record.snapshot !== proposal.startBlock || !record.totals || record.loading || record.failed
         || record.wallets || record.rosterPending || record.rosterFailed) return;
     record.rosterPending = true;
+    updateRefreshButton();
     try {
         const wallets = await checker.readyWallets(proposal, record.block);
         const sum = wallets.reduce((power, wallet) => power + BigInt(wallet.weight), 0n);
@@ -99,6 +107,7 @@ async function openRoster(proposal, card) {
         record.rosterFailed = true;
     } finally {
         record.rosterPending = false;
+        updateRefreshButton();
         if (rosters.get(proposal.id) === record) {
             renderPower(proposal, card);
             renderRoster(proposal, card);
@@ -121,6 +130,7 @@ async function loadPower(proposal, record) {
             if (card.querySelector('details').open) void openRoster(proposal, card);
         }
         schedulePower();
+        updateRefreshButton();
     }
 }
 
@@ -261,7 +271,11 @@ function currentProposals(force) {
         listFailed = true;
         renderChecks();
         throw error;
-    }).finally(() => { listRequest = null; });
+    }).finally(() => {
+        listRequest = null;
+        updateRefreshButton();
+    });
+    updateRefreshButton();
     return listRequest;
 }
 
@@ -329,8 +343,9 @@ function start() {
         readInput();
         input.focus();
     });
-    byId('refresh').addEventListener('click', () => {
-        for (const [id, record] of rosters) if (record.failed || record.rosterFailed) rosters.delete(id);
+    refreshButton.addEventListener('click', () => {
+        // Re-read open lists and receipts even when the chain head hasn't moved.
+        rosters.clear();
         void check(true);
     });
     list.addEventListener('click', event => {

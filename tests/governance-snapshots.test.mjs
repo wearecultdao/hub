@@ -138,9 +138,10 @@ const MINT = 20_000_000_000n * 10n ** 18n;
 
 function guardianFixture({ error, incremental = false } = {}) {
     const historical = history.guardianOverview;
-    const target = checkpoint.throughBlock + (incremental ? 1 : 0);
+    const target = historical.blockNumber + (incremental ? 1 : 0);
     const supply = 489488953231308424367213002658n + (incremental ? MINT : 0n);
-    const events = incremental ? [...checkpoint.events, [target, ZERO, NEW_HOLDER, String(MINT)]] : checkpoint.events;
+    const events = checkpoint.events.filter(([at]) => at <= historical.blockNumber);
+    if (incremental) events.push([target, ZERO, NEW_HOLDER, String(MINT)]);
     const indexedBlocks = [];
     const blockTags = [];
     const chainBalances = new Map(historical.rows.map(row => [row.wallet.toLowerCase(), BigInt(row.dcultBalance)]));

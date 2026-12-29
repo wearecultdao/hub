@@ -1,4 +1,4 @@
-const PUBLIC_RPCS = ['https://mainnet.gateway.tenderly.co', 'https://rpc.mevblocker.io', 'https://ethereum.publicnode.com', 'https://eth.drpc.org'];
+const PUBLIC_RPCS = ['https://mainnet.gateway.tenderly.co', 'https://ethereum.publicnode.com', 'https://eth.drpc.org', 'https://rpc.mevblocker.io'];
 const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
 let requestId = 0;
 let preferredRpc = PUBLIC_RPCS[0];
@@ -15,9 +15,14 @@ export async function publicRpc(method, params) {
                 body: JSON.stringify({ jsonrpc: '2.0', id: ++requestId, method, params }),
                 signal: controller.signal,
             });
+            const reply = await response.json().catch(() => null);
+            if (reply?.error) {
+                // Some providers put the block range limit in error.data or return it with HTTP 400.
+                const { message, data } = reply.error;
+                throw new Error(typeof data === 'string' ? `${message} · ${data}` : message);
+            }
             if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
-            const reply = await response.json();
-            if (reply.error || reply.result == null) throw new Error(reply.error?.message || 'Missing RPC result');
+            if (reply?.result == null) throw new Error('Missing RPC result');
             preferredRpc = url;
             return reply.result;
         } catch (error) {

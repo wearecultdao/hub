@@ -195,6 +195,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
         for (let offset = 0; offset < calls.length; offset += 100) {
             const reads = await readMany(calls.slice(offset, offset + 100), block);
             if (reads.some(([value], i) => BigInt(value) !== expected[offset + i])) {
+                index.invalidateSnapshot();
                 throw new Error('Voting power differs from the snapshot ledger');
             }
         }

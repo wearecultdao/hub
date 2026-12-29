@@ -3,7 +3,8 @@ import { createGovernanceReader, publicRpc } from './governance-reader.js';
 
 const CHECKPOINT_URL = new URL('../governance/dcult-snapshot-checkpoint.json', import.meta.url);
 const ZERO = '0x' + '0'.repeat(40);
-const MAX_RANGE = 4_096;
+// Tenderly accepts at most 1,500 blocks per public log query.
+const MAX_RANGE = 1_500;
 const asKey = value => String(value || '').toLowerCase();
 const hex = value => '0x' + Number(value).toString(16);
 const eventOrder = (a, b) => Number(a.blockNumber) - Number(b.blockNumber)
@@ -164,10 +165,13 @@ export function createProposalVoteIndex({ ethers, rpc = publicRpc, readCheckpoin
                     || !Number.isSafeInteger(Number(log.blockNumber)) || Number(log.blockNumber) < from || Number(log.blockNumber) > to)) {
                     throw new Error('Unexpected event range returned');
                 }
+                if (address === DCULT_TOKEN_ADDRESS && new Set(logs.map(log => `${log.blockNumber}:${log.logIndex}`)).size !== logs.length) {
+                    throw new Error('Duplicate stake event returned');
+                }
                 return logs;
             }).catch(async error => {
                 logCache.delete(key);
-                if (to - from < 100 || !/blocks? range|ranges over|too many results|response size|query returned/i.test(error.message)) throw error;
+                if (to - from < 100 || !/blocks? range|ranges over|too many results|response size|query returned|range .*exceeds/i.test(error.message)) throw error;
                 const mid = Math.floor((from + to) / 2);
                 return (await logRange(address, topic, from, mid)).concat(await logRange(address, topic, mid + 1, to));
             });
@@ -201,17 +205,18 @@ export function createProposalVoteIndex({ ethers, rpc = publicRpc, readCheckpoin
     function snapshotAt(block) {
         const next = snapshotQueue.then(async () => {
             if (!checkpoint) checkpoint = await readCheckpoint();
-            if (asKey(checkpoint.token) !== asKey(DCULT_TOKEN_ADDRESS) || block < checkpoint.checkpointBlock
+            if (asKey(checkpoint?.token) !== asKey(DCULT_TOKEN_ADDRESS)
+                || !Number.isSafeInteger(checkpoint.checkpointBlock) || block < checkpoint.checkpointBlock
+                || !Number.isSafeInteger(checkpoint.throughBlock) || checkpoint.throughBlock < checkpoint.checkpointBlock
                 || !Array.isArray(checkpoint.events) || !Array.isArray(checkpoint.balances) || !Array.isArray(checkpoint.delegates)) {
+                checkpoint = undefined;
                 throw new Error('No verified dCULT checkpoint for this proposal');
             }
             if (block > checkpoint.throughBlock) {
                 const from = checkpoint.throughBlock + 1;
-                const [transfers, delegations] = await Promise.all([
-                    logs(DCULT_TOKEN_ADDRESS, dcult.getEventTopic('Transfer'), from, block),
-                    logs(DCULT_TOKEN_ADDRESS, dcult.getEventTopic('DelegateChanged'), from, block),
-                ]);
-                const delta = [...transfers, ...delegations].sort(eventOrder).map(log => {
+                const topics = [dcult.getEventTopic('Transfer'), dcult.getEventTopic('DelegateChanged')];
+                const changes = await logs(DCULT_TOKEN_ADDRESS, topics, from, block);
+                const delta = changes.sort(eventOrder).map(log => {
                     const event = dcult.parseLog(log), args = event.args;
                     return event.name === 'Transfer'
                         ? [Number(log.blockNumber), asKey(args.from), asKey(args.to), args.value.toString()]
@@ -353,13 +358,25 @@ export function createProposalVoteIndex({ ethers, rpc = publicRpc, readCheckpoin
         return record;
     }
 
+    function invalidateSnapshot() {
+        // Wait for any in-flight replay before discarding its unverified events.
+        snapshotQueue = snapshotQueue.then(() => {
+            checkpoint = undefined;
+            logCache.clear();
+        });
+    }
+
     return {
+        invalidateSnapshot,
         async snapshotVotingPower(block) {
             const { balances, delegates } = await snapshotAt(block);
             const voters = new Map();
             let supply = 0n;
             for (const [holder, balance] of balances) {
-                if (balance < 0n) throw new Error('Invalid stake checkpoint');
+                if (balance < 0n) {
+                    invalidateSnapshot();
+                    throw new Error('Invalid stake checkpoint');
+                }
                 supply += balance;
                 const delegate = delegates.get(holder);
                 if (!delegate || delegate === ZERO || balance === 0n) continue;
