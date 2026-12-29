@@ -67,6 +67,20 @@ export function formatWeight(raw, { compact = false } = {}) {
     return BigInt(whole).toLocaleString('en-US') + decimals;
 }
 
+export function summarizeVotes(row) {
+    const forVotes = BigInt(row.forVotes);
+    const againstVotes = BigInt(row.againstVotes);
+    const abstainVotes = BigInt(row.abstainVotes);
+    const castWeight = forVotes + againstVotes + abstainVotes;
+    // Only the two opposing sides determine the lead. One raw unit breaks a tie.
+    const difference = forVotes - againstVotes;
+    const toLead = difference === 0n ? null : {
+        side: difference < 0n ? 'Approve' : 'Reject',
+        weight: (difference < 0n ? -difference : difference) + 1n,
+    };
+    return { forVotes, againstVotes, abstainVotes, castWeight, toLead };
+}
+
 export function summarizeVotingPower(ready, castWeight) {
     if (ready < 0n) throw new Error('Counted votes exceed the verified voting pool');
     const total = ready + BigInt(castWeight);
@@ -121,8 +135,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
             for (const [index, row] of rows.entries()) {
                 const id = Number(row.id), startBlock = Number(row.startBlock), endBlock = Number(row.endBlock);
                 if (id !== active[index] || !(startBlock < block && block <= endBlock)) throw new Error('Inconsistent proposal window');
-                const castWeight = BigInt(row.forVotes) + BigInt(row.againstVotes) + BigInt(row.abstainVotes);
-                const proposal = { id, startBlock, endBlock, castWeight, title: catalog.get(id)?.title || '' };
+                const proposal = { id, startBlock, endBlock, ...summarizeVotes(row), title: catalog.get(id)?.title || '' };
                 catalog.set(id, proposal);
                 proposals.push(proposal);
             }

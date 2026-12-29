@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createProposalVoteIndex } from '../shared/proposal-vote-index.js';
-import { createVoteChecker, formatCountdown, formatWeight, summarizeVotingPower } from '../vote-check/governance.js';
+import { createVoteChecker, formatCountdown, formatWeight, summarizeVotes, summarizeVotingPower } from '../vote-check/governance.js';
 import { DCULT_TOKEN_ADDRESS } from '../contracts.js';
 
 class Interface {
@@ -122,6 +122,35 @@ test('snapshot lists include self-voters and incoming-only delegates once each a
     assert.equal(partial.get(2).weight, '80');
     await assert.rejects(unavailable.readyWallets(proposals[0], block), /Incomplete chain read/);
     await assert.rejects(chain({ wrongWeight: true }).readyWallets(proposals[0], block), /differs from the snapshot/);
+});
+
+test('the amount to overtake the current leader comes from exact votes, before display rounding', () => {
+    const forVotes = 1_000_000_000n * 10n ** 18n;
+    const againstVotes = 145_797_505_110_071_560_740_350_635_106n;
+    const tally = summarizeVotes({ forVotes, againstVotes, abstainVotes: 0n });
+    assert.equal(tally.castWeight, forVotes + againstVotes);
+    assert.equal(tally.toLead.side, 'Approve');
+    assert.equal(forVotes + tally.toLead.weight, againstVotes + 1n);
+    assert.equal(formatWeight(tally.toLead.weight, { compact: true }), '144.8B');
+    const close = summarizeVotes({ forVotes, againstVotes: forVotes - 1n, abstainVotes: 7n });
+    assert.deepEqual(close.toLead, { side: 'Reject', weight: 2n });
+    assert.equal(close.castWeight, forVotes * 2n + 6n);
+});
+
+test('each proposal keeps its own vote split, including ties and abstentions', async () => {
+    const { proposals: [empty, opposed] } = await chain().listActive(new Map());
+    assert.equal(empty.castWeight, 0n);
+    assert.equal(empty.toLead, null);
+    assert.equal(opposed.againstVotes, 50n);
+    assert.deepEqual(opposed.toLead, { side: 'Approve', weight: 51n });
+    const { proposals: [abstained, mixed] } = await chain({ guardianVote: 2 }).listActive(new Map());
+    assert.equal(abstained.abstainVotes, 90n);
+    assert.equal(abstained.toLead, null);
+    assert.equal(mixed.castWeight, 140n);
+    assert.deepEqual(mixed.toLead, opposed.toLead);
+    const tie = summarizeVotes({ forVotes: '5', againstVotes: '5', abstainVotes: '1' });
+    assert.equal(tie.toLead, null);
+    assert.equal(tie.castWeight, 11n);
 });
 
 test('each voting majority uses the verified full roster and changes by one base unit at an exact tie', async () => {

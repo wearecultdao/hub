@@ -1,4 +1,4 @@
-import { createVoteChecker, formatCountdown, formatWeight, loadHubProposals } from './governance.js';
+import { createVoteChecker, formatCountdown, formatWeight, loadHubProposals } from './governance.js?v=tally-1';
 
 const byId = id => document.getElementById(id);
 const input = byId('wallet-address');
@@ -33,6 +33,20 @@ function renderWeight(element, raw, placeholder = '') {
     }
     element.textContent = formatWeight(raw, { compact: true });
     element.title = formatWeight(raw) + ' dCULT';
+}
+
+function renderTally({ forVotes, againstVotes, castWeight, toLead }, card) {
+    renderWeight(card.querySelector('.approve'), forVotes);
+    renderWeight(card.querySelector('.reject'), againstVotes);
+    const gap = card.querySelector('.vote-gap');
+    if (!castWeight) gap.textContent = 'No votes cast yet.';
+    else if (!forVotes && !againstVotes) gap.textContent = 'Only abstentions so far.';
+    else if (!toLead) gap.textContent = 'Tied';
+    else {
+        const amount = document.createElement('strong');
+        renderWeight(amount, toLead.weight);
+        gap.replaceChildren(toLead.side + ' needs ', amount, ' more to lead');
+    }
 }
 
 function renderRoster(proposal, card) {
@@ -72,6 +86,7 @@ function renderRoster(proposal, card) {
 function renderPower(proposal, card) {
     const record = rosters.get(proposal.id);
     const totals = !listFailed && !record?.failed && record?.snapshot === proposal.startBlock && record.totals;
+    card.querySelector('.pool-power tfoot').hidden = listFailed;
     const asOf = card.querySelector('.power-asof');
     asOf.hidden = !totals || record.totalBlock === view.block;
     if (!asOf.hidden) asOf.textContent = ' · Block ' + number(record.totalBlock);
@@ -203,6 +218,7 @@ function showProposals(next) {
         }
         if (list.children[index] !== card) list.insertBefore(card, list.children[index] || null);
         renderTitle(card, proposal);
+        renderTally(proposal, card);
         if (card.querySelector('details').open) void openRoster(proposal, card);
     });
     byId('power-help').hidden = !view.proposals.length;
