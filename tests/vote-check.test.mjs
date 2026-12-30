@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createProposalVoteIndex } from '../shared/proposal-vote-index.js';
-import { createVoteChecker, formatCountdown, formatWeight, summarizeVotes, summarizeVotingPower } from '../vote-check/governance.js';
-import { DCULT_TOKEN_ADDRESS } from '../contracts.js';
+import { createVoteChecker, formatCountdown, formatWeight, loadHubProposals, summarizeVotes, summarizeVotingPower } from '../vote-check/governance.js';
+import { DCULT_TOKEN_ADDRESS, GOVERNOR_BRAVO_ADDRESS } from '../contracts.js';
 
 class Interface {
     encodeFunctionData(name, args) { return { name, args }; }
@@ -21,7 +21,10 @@ const checkpoint = {
     events: [[120, holder, self]],
 };
 
-function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, guardianVote = null, index } = {}) {
+function chain({
+    missingReceipt = false, wrongWeight = false, noOpen = false, guardianVote = null, index,
+    states = [null, 7, 1, 2, 0, 1, 3], stateReads = [],
+} = {}) {
     const checkpoints = new Map([[self, ['50', '130']], [delegate, ['80', '0']], [guardian, ['90', '90']]]);
     const start = id => id === 2 ? 100 : 120;
     index ??= createProposalVoteIndex({ ethers, readCheckpoint: async () => checkpoint });
@@ -40,9 +43,12 @@ function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, gu
         return [params[0].data.args[0].map(({ callData: { name, args } }) => {
             let value;
             switch (name) {
-                case 'proposalCount': value = [6]; break;
+                case 'proposalCount': value = [states.length - 1]; break;
                 case 'votingDelay': value = [1]; break;
-                case 'state': value = [noOpen ? 3 : [null, 7, 1, 2, 0, 1, 3][args[0]]]; break;
+                case 'state':
+                    stateReads.push(args[0]);
+                    value = [noOpen ? 3 : states[args[0]]];
+                    break;
                 case 'proposals':
                     value = {
                         id: args[0], startBlock: start(args[0]), endBlock: 150, forVotes: guardianVote === 1 ? 90 : 0,
@@ -69,6 +75,45 @@ function chain({ missingReceipt = false, wrongWeight = false, noOpen = false, gu
     };
     return createVoteChecker(ethers, rpc, index);
 }
+
+test('vote checker reads through #214 even when newer proposals are active', async () => {
+    const states = Array(217).fill(3);
+    states.fill(1, 214);
+    const stateReads = [];
+    const checker = chain({ states, stateReads });
+    const catalog = new Map(Array.from({ length: 213 }, (_, i) => [i + 1, { endBlock: 95 }]));
+    const view = await checker.listActive(catalog);
+    assert.deepEqual(stateReads, [214]);
+    assert.deepEqual(view.proposals.map(row => row.id), [214]);
+    const newer = { ...view.proposals[0], id: 215 };
+    const results = await checker.checkWallet({ ...view, proposals: [...view.proposals, newer] }, self);
+    assert.deepEqual([...results.keys()], [214]);
+    await assert.rejects(checker.readyWallets(newer, view.block), RangeError);
+    await assert.rejects(checker.proposalPower(newer, view.block), RangeError);
+    states[214] = 3;
+    assert.deepEqual((await checker.listActive(catalog)).proposals, []);
+    assert.deepEqual(stateReads, [214, 214]);
+});
+
+test('vote checker excludes newer proposals from both catalogs and overlapping creation logs', async t => {
+    const record = (...ids) => ({
+        chainId: 1, governor: GOVERNOR_BRAVO_ADDRESS,
+        proposals: ids.map(id => ({ id, endBlock: 150, description: 'Project ' + id })),
+    });
+    t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => record(213, 215) }));
+    const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true, value: { getItem: () => JSON.stringify(record(214, 216)) },
+    });
+    t.after(() => {
+        if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+        else delete globalThis.localStorage;
+    });
+    assert.deepEqual([...(await loadHubProposals()).keys()], [213, 214]);
+    const checker = createVoteChecker(ethers, async () => record(214, 215).proposals.map(args => ({ args })));
+    const titles = await checker.readTitles({ proposals: [{ id: 214, startBlock: 120 }], votingDelay: 1 });
+    assert.deepEqual([...titles], [[214, 'Project 214']]);
+});
 
 test('every active proposal has its own eligibility and exact voting weight', async () => {
     const checker = chain();

@@ -1,4 +1,5 @@
-import { createVoteChecker, formatCountdown, formatWeight, loadHubProposals } from './governance.js?v=tally-1';
+import { HUB_PROPOSAL_RANGE } from '../shared/proposal-action-policy.js?v=scope-214-1';
+import { createVoteChecker, formatCountdown, formatWeight, loadHubProposals } from './governance.js?v=scope-214-1';
 
 const byId = id => document.getElementById(id);
 const input = byId('wallet-address');
@@ -250,18 +251,18 @@ function renderChecks() {
         renderRoster(proposal, card);
     }
     const total = view?.proposals.length;
-    byId('proposal-count').textContent = total == null ? '' : String(total);
+    byId('proposal-count').textContent = [total, HUB_PROPOSAL_RANGE].filter(value => value != null && value !== '').join(' · ');
     if (listFailed) status.textContent = view
         ? 'Ethereum is unavailable. Showing the last proposal list. Refresh to check again.'
         : 'Couldn’t load open proposals from Ethereum. Refresh to try again.';
     else if (!view) status.textContent = 'Loading open proposals…';
-    else if (!total) status.textContent = 'There are no active proposals at this block.';
+    else if (!total) status.textContent = HUB_PROPOSAL_RANGE ? 'No active proposals in this range.' : 'There are no active proposals at this block.';
     else if (walletFailed) status.textContent = 'Couldn’t read this wallet’s voting data. Check again to retry.';
     else if (results) {
         const unverified = [...results.values()].filter(row => row.status === 'Unverified').length;
         status.textContent = `Ready on ${ready} of ${total} open proposal${total === 1 ? '' : 's'}.`
             + (unverified ? ` ${unverified} unverified.` : '');
-    } else status.textContent = address ? 'Checking this address across all open proposals…' : '';
+    } else status.textContent = address ? 'Checking this address against the listed proposals…' : '';
 }
 
 async function fillTitles(next) {

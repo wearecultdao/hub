@@ -1,3 +1,5 @@
+import { HUB_PROPOSAL_RANGE, HUB_PROPOSAL_SUBMISSIONS_ENABLED, HUB_PROPOSAL_SUMMARY_KEY } from './proposal-action-policy.js?v=scope-214-1';
+
 (() => {
   'use strict';
 
@@ -278,13 +280,14 @@
     setSecondaryLine('entry-delegation-context', manualCheckerSummary || checkerUsed ? 'Wallet status' : 'Voting readiness');
   };
 
-  const proposalDetailIds = ['details-active-proposals', 'details-submit-proposal', 'details-past-proposals'];
+  const proposalDetailIds = ['details-active-proposals', 'details-past-proposals'];
+  if (HUB_PROPOSAL_SUBMISSIONS_ENABLED) proposalDetailIds.push('details-submit-proposal');
   let proposalDefaultTouched = false;
   let proposalDefaultLiveApplied = false;
   const proposalCountState = () => {
     const activeText = document.getElementById('metric-active-proposals')?.textContent?.trim() || '';
     const liveCount = /^\d+$/.test(activeText) ? Number(activeText) : null;
-    const cached = readJson('cultHubProposalSummary:v1');
+    const cached = readJson(HUB_PROPOSAL_SUMMARY_KEY);
     return {
       liveCount,
       activeCount: liveCount != null ? liveCount : Number(cached?.activeCount) || 0,
@@ -308,7 +311,9 @@
     return `${remainingMinutes}m`;
   };
   const setProposalDeadline = (text = '') => {
-    setSecondaryLine('entry-proposals-deadline', text);
+    const node = document.getElementById('entry-proposals-deadline');
+    if (node) node.style.whiteSpace = 'pre-line';
+    setSecondaryLine('entry-proposals-deadline', [HUB_PROPOSAL_RANGE, text].filter(Boolean).join('\n'));
   };
   const applyProposalDefaultState = (activeCount) => {
     const requestedDetailsId = window.location.hash.replace(/^#/, '');
@@ -326,17 +331,11 @@
 
   const renderProposals = () => {
     const { liveCount, activeCount, known, nearestEndsAt } = proposalCountState();
-    const previewActive = new URLSearchParams(window.location.search).get('preview') === 'active-proposal';
-    const cardActiveCount = previewActive ? Math.max(1, activeCount) : activeCount;
-    if (liveCount != null) {
-      const cached = readJson('cultHubProposalSummary:v1') || {};
-      saveJson('cultHubProposalSummary:v1', { ...cached, activeCount: liveCount, updatedAt: Date.now() });
-    }
-    setMetric('proposals', cardActiveCount ? `${cardActiveCount} ACTIVE` : known ? 'None active' : 'Open', 'Proposal centre');
-    const remaining = previewActive ? '18h' : compactDeadline(nearestEndsAt);
-    setProposalDeadline(cardActiveCount && remaining ? `${cardActiveCount > 1 ? 'Next ends in' : 'Ends in'} ${remaining}` : '');
+    setMetric('proposals', activeCount ? `${activeCount} ACTIVE` : known ? 'None active' : 'Open', 'Proposal centre');
+    const remaining = compactDeadline(nearestEndsAt);
+    setProposalDeadline(activeCount && remaining ? `${activeCount > 1 ? 'Next ends in' : 'Ends in'} ${remaining}` : '');
     document.querySelectorAll('.hub-entry-card[data-section="proposals"]').forEach((card) => {
-      if (cardActiveCount) card.dataset.attention = 'active';
+      if (activeCount) card.dataset.attention = 'active';
       else delete card.dataset.attention;
     });
     if (document.getElementById('dapp-content')?.dataset.rootSection === 'proposals'

@@ -1,5 +1,6 @@
 import { DCULT_ABI, DCULT_TOKEN_ADDRESS, GOVERNOR_BRAVO_ABI, GOVERNOR_BRAVO_ADDRESS } from '../contracts.js';
 import { createGovernanceReader, publicRpc } from '../shared/governance-reader.js';
+import { hubProposalCount, isHubProposalVisible } from '../shared/proposal-action-policy.js?v=scope-214-1';
 import { createProposalVoteIndex } from '../shared/proposal-vote-index.js';
 
 const ACTIVE = 1;
@@ -23,8 +24,9 @@ export async function loadHubProposals() {
         if (record?.chainId !== 1 || record.governor?.toLowerCase() !== GOVERNOR_BRAVO_ADDRESS
             || !Array.isArray(record.proposals)) return;
         for (const row of record.proposals) {
+            if (!isHubProposalVisible(row?.id)) continue;
             const id = Number(row.id), endBlock = Number(row.endBlock);
-            if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(endBlock) || endBlock < 1) continue;
+            if (!Number.isSafeInteger(endBlock) || endBlock < 1) continue;
             const known = catalog.get(id);
             catalog.set(id, {
                 endBlock: published ? endBlock : known?.endBlock,
@@ -122,7 +124,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
         const total = Number(count);
         if (!Number.isSafeInteger(total) || total < 0) throw new Error('Invalid proposal count');
         const ids = [];
-        for (let id = total; id > 0; id--) {
+        for (let id = hubProposalCount(total); id > 0; id--) {
             // Voting windows are immutable. Every new or still-possible ID needs a live state read.
             if ((catalog.get(id)?.endBlock ?? Infinity) >= block) ids.push(id);
         }
@@ -159,7 +161,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
 
     async function readTitles({ proposals, votingDelay }) {
         const ranges = new Map();
-        for (const proposal of proposals.filter(row => !row.title)) {
+        for (const proposal of proposals.filter(row => isHubProposalVisible(row.id) && !row.title)) {
             const created = proposal.startBlock - votingDelay;
             const key = Math.floor(created / 4096);
             const range = ranges.get(key) || { from: created, to: created };
@@ -176,14 +178,16 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
                 }]);
                 for (const log of logs) {
                     const { args } = governor.parseLog(log);
-                    titles.set(Number(args.id), proposalTitle(args.description));
+                    const id = Number(args.id);
+                    if (isHubProposalVisible(id)) titles.set(id, proposalTitle(args.description));
                 }
             } catch { /* Cards can still use their proposal IDs. */ }
         }
         return titles;
     }
 
-    async function checkWallet({ block, proposals }, address) {
+    async function checkWallet({ block, proposals: rows }, address) {
+        const proposals = rows.filter(row => isHubProposalVisible(row.id));
         const results = new Map();
         for (let offset = 0; offset < proposals.length; offset += BATCH_SIZE) {
             const batch = proposals.slice(offset, offset + BATCH_SIZE);
@@ -255,6 +259,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
     }
 
     async function proposalPower({ id, startBlock, castWeight }, block) {
+        if (!isHubProposalVisible(id)) throw new RangeError('Proposal outside the Hub range');
         const { voters, guardians } = await electorate(startBlock, block);
         let total = 0n;
         const blocked = [];
@@ -271,6 +276,7 @@ export function createVoteChecker(ethers, rpc = publicRpc, index = createProposa
     }
 
     async function readyWallets({ id, startBlock }, block) {
+        if (!isHubProposalVisible(id)) throw new RangeError('Proposal outside the Hub range');
         const { voters, guardians } = await electorate(startBlock, block);
         const eligible = [...voters.keys()].filter(address => !guardians.get(address));
         const ready = [];

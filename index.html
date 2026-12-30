@@ -249,7 +249,7 @@
             <div id="proposal-data-status" class="proposal-data-status" role="status" aria-live="polite"></div>
 
             <details id="details-active-proposals">
-                <summary><h2>Active Proposals</h2></summary>
+                <summary><h2>Active Proposals <small data-proposal-range style="font-size: 0.9rem; font-weight: 400; white-space: nowrap;"></small></h2></summary>
                 <section class="ui-section proposal-list" id="active-proposal-list" style="margin-top: 1rem;">
                     <p>...</p>
                 </section>
@@ -258,7 +258,7 @@
             <details id="details-dao-metrics" hidden>
                 <summary><h2>DAO Metrics</h2></summary>
                 <section class="ui-section" id="dao-metrics-section" style="margin-top: 1rem;">
-                    <h4>Proposals Stats</h4>
+                    <h4>Proposals Stats <small data-proposal-range></small></h4>
                     <div class="info-row">
                         <div class="info-item"><h3>Active Proposals</h3><span id="metric-active-proposals" class="value">...</span></div>
                         <div class="info-item"><h3>Passed Proposals</h3><span id="metric-passed-proposals" class="value">...</span></div>
@@ -345,7 +345,7 @@
             </details>
            
             <details id="details-past-proposals">
-                <summary><h2>Past Proposals</h2></summary>
+                <summary><h2>Past Proposals <small data-proposal-range style="font-size: 0.9rem; font-weight: 400; white-space: nowrap;"></small></h2></summary>
                 <section class="ui-section" style="margin-top: 1rem;">
                      <div class="form-group">
                         <label for="search-proposals">Search Past Proposals</label>
@@ -365,7 +365,7 @@
                 </section>
             </details>
         </main>
-        <footer class="site-footer"><strong>Community-built for The Many.</strong><nav aria-label="Project links"><a class="footer-primary" href="https://github.com/wearecultdao" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wearecultdao/hub" target="_blank" rel="noopener">Hub</a><a href="https://wearecultdao.github.io/space/" target="_blank" rel="noopener">Space</a><a href="vote-check/">Vote checker</a></nav></footer>
+        <footer class="site-footer"><strong>Community-built for The Many.</strong><nav aria-label="Project links"><a class="footer-primary" href="https://github.com/wearecultdao" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wearecultdao/hub" target="_blank" rel="noopener">Hub</a><a href="https://wearecultdao.github.io/space/" target="_blank" rel="noopener">Space</a><a href="vote-check/">Vote checker</a><a href="https://etherscan.io/address/0x0831172b9b136813b0b35e7cc898b1398bb4d7e7" target="_blank" rel="noopener noreferrer">Governor on Etherscan</a></nav></footer>
     </div>
 
     <template id="proposal-template">
@@ -435,14 +435,14 @@
     <script src="shared/delegation-status.js?v=2"></script>
     <script src="shared/governance-live-state.js?v=4"></script>
     <script src="shared/wallet-structural-state.js?v=1"></script>
-    <script src="shared/entry-metrics.js?v=21"></script>
+    <script type="module" src="shared/entry-metrics.js?v=scope-214-1"></script>
     <script src="shared/address-identity.js?v=4"></script>
     <script src="shared/address-identity-ui.js?v=23"></script>
     <script src="shared/network-summary.js?v=1"></script>
     <script src="shared/connected-wallet-overview.js?v=19"></script>
     <script src="shared/ethereum-network.js?v=2"></script>
     <script type="module" src="contracts.js"></script>
-    <script type="module" src="app.js?v=cancel-only-1"></script>
+    <script type="module" src="app.js?v=scope-214-1"></script>
     <script src="shared/historical-data-updates.js?v=1"></script>
     <script src="shared/header-shell.js?v=7"></script>
     <script src="shared/connected-delegation-probe.js?v=4"></script>

@@ -1,4 +1,5 @@
 import { createAnalyticsRpc, readAnalyticsLogs, PUBLIC_LOG_WINDOW } from './public-rpc.js?v=1';
+import { isHubProposalVisible, hubProposalCount, HUB_PROPOSAL_RANGE, visibleGovernanceProposals } from '../shared/proposal-action-policy.js?v=scope-214-1';
 
 const GOVERNOR_ADDRESS = '0x0831172b9b136813b0b35e7cc898b1398bb4d7e7';
 const DCULT_ADDRESS = '0x2d77b594b9bbaed03221f7c63af8c4307432daf1';
@@ -297,6 +298,7 @@ const el = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
+    if (HUB_PROPOSAL_RANGE) document.getElementById('analytics-proposal-range').textContent = ` · ${HUB_PROPOSAL_RANGE}`;
     applySavedTheme();
     applySavedGuardianOverviewViewMode();
     cache = await loadCache();
@@ -538,7 +540,8 @@ async function initialize(options = {}) {
             cache = await loadCache();
         }
         analyticsReady = true;
-        setIndexStatus(Object.keys(cache.proposals || {}).length ? 'Checking...' : 'Indexing...', Object.keys(cache.proposals || {}).length ? '' : 'indexing');
+        const hasCachedProposals = visibleCachedProposals().length > 0;
+        setIndexStatus(hasCachedProposals ? 'Checking...' : 'Indexing...', hasCachedProposals ? '' : 'indexing');
 
         const guardians = startGuardianOverviewRefresh(latestSafeBlock);
         startCultSupplyTimelineIndex();
@@ -623,7 +626,7 @@ async function initializePublicRpc(options = {}) {
 
 function renderDisconnectedState(message = 'Showing cached data while connecting to public Ethereum RPC…') {
     setStatus(message, message.startsWith('Switch'));
-    const latestCachedId = Math.max(0, ...Object.keys(cache.proposals || {}).map(Number));
+    const latestCachedId = Math.max(0, ...visibleCachedProposals().map(item => Number(item.proposal.id)));
     const scope = el.proposalScope.value;
     currentRows = getCachedProposalRowsForScope(latestCachedId, scope === 'all' ? latestCachedId : Number(scope) || 20);
     setIndexStatus(currentRows.length ? 'Cached' : 'Idle', currentRows.length ? 'indexed' : '');
@@ -688,7 +691,7 @@ function exportStaticDataset() {
 async function loadAndRenderProposalWindow() {
     const blockTag = latestSafeBlock;
     const latestProposalCount = await governorContract.proposalCount({ blockTag });
-    const latestProposalId = latestProposalCount.toNumber();
+    const latestProposalId = hubProposalCount(latestProposalCount.toNumber());
     const votingDelayValue = await governorContract.votingDelay({ blockTag }).catch(() => ethers.BigNumber.from(0));
     const votingDelay = votingDelayValue.toNumber();
     const scope = el.proposalScope.value;
@@ -764,8 +767,13 @@ async function loadAndRenderProposalWindow() {
     renderDashboard(rows);
 }
 
+// Scope the display without truncating the user's cache or backups.
+function visibleCachedProposals() {
+    return visibleGovernanceProposals(cache).filter(item => item.proposal?.id != null);
+}
+
 function getCachedProposalRowsForScope(latestProposalId, targetValidCount) {
-    const rows = Object.values(cache.proposals || {})
+    const rows = visibleCachedProposals()
         .map(cachedProposalToRow)
         .filter((row) => row && Number(row.id) <= latestProposalId)
         .sort((a, b) => Number(b.id) - Number(a.id));
@@ -4038,7 +4046,7 @@ function renderDelegateAbsenceHeatmap(rows) {
     }
     const scope = getDelegateAbsenceHeatmapScope();
     const scopeCopy = scope === 'current'
-        ? `Current delegatees with attached third-party voting power from #${data.firstProposalId} through latest proposal #${data.latestProposalId}.`
+        ? `Delegatees with attached third-party voting power from #${data.firstProposalId} through the latest indexed proposal #${data.latestProposalId}.`
         : 'All delegatees that held attached third-party voting power across the full indexed non-canceled period.';
     const proposalCountLabel = scope === 'current' ? 'active-period proposals' : 'proposals';
     const historicalDutyAverage = formatHistoricalDutyAverage(rows);
@@ -5530,11 +5538,11 @@ function renderGovernanceSnapshot(rows) {
     el.governanceSnapshot.innerHTML = `
         <div class="governance-snapshot-header">
             <div>
-                <h4>${mode === 'average' ? 'Average Governance State' : 'Current Governance State'}</h4>
+                <h4>${mode === 'average' ? 'Average Governance State' : 'Latest Indexed Governance State'}</h4>
                 <p>${escapeHtml(snapshot.description)}</p>
             </div>
             <div class="chart-mode-toggle" role="group" aria-label="Governance snapshot mode">
-                <button class="chart-mode-button ${mode === 'latest' ? 'is-active' : ''}" type="button" data-governance-snapshot-mode="latest" aria-pressed="${mode === 'latest' ? 'true' : 'false'}">Current*</button>
+                <button class="chart-mode-button ${mode === 'latest' ? 'is-active' : ''}" type="button" data-governance-snapshot-mode="latest" aria-pressed="${mode === 'latest' ? 'true' : 'false'}">Latest</button>
                 <button class="chart-mode-button ${mode === 'average' ? 'is-active' : ''}" type="button" data-governance-snapshot-mode="average" aria-pressed="${mode === 'average' ? 'true' : 'false'}">Average</button>
             </div>
         </div>
@@ -5569,7 +5577,7 @@ function buildLatestGovernanceSnapshot(rows, repeatWastedVoters) {
     return {
         mode: 'latest',
         count: 1,
-        description: '* current data where available; otherwise latest proposal data or toggle for average.',
+        description: `Based on proposal #${row.id}.`,
         actualTotal: ethers.BigNumber.from(row.actualTotal || '0'),
         eligibleReadyDcultSupply: getEligibleReadyDcultSupply(row),
         eligibleDcultSupply: getEligibleDcultSupply(row),
@@ -5662,7 +5670,7 @@ function buildAverageGovernanceSnapshot(rows, repeatWastedVoters) {
     return {
         mode: 'average',
         count,
-        description: '* current data where available; otherwise latest proposal data or toggle for average.',
+        description: `Based on ${formatInteger(count)} indexed proposals.`,
         ...totals,
         display: {
             actualTotal: avgBigNumber(totals.actualTotal, count),
@@ -5922,7 +5930,7 @@ function formatSnapshotCountRatio(numerator, denominator, decimal = false) {
 }
 
 function getIndexedProposalCount(rows = []) {
-    return Math.max(Object.keys(cache?.proposals || {}).length, (rows || []).length);
+    return Math.max(visibleCachedProposals().length, rows.filter(row => isHubProposalVisible(row.id)).length);
 }
 
 function renderAverages(rows) {
@@ -6728,7 +6736,7 @@ function getDecidedSubmittedProposalIds(proposalIds) {
     if (!Array.isArray(proposalIds)) return [];
     return proposalIds
         .map((id) => Number(id || 0))
-        .filter((id) => Number.isFinite(id) && id > 0 && isStrictDecidedCachedProposal(cache?.proposals?.[String(id)]))
+        .filter((id) => isHubProposalVisible(id) && isStrictDecidedCachedProposal(cache?.proposals?.[String(id)]))
         .sort((a, b) => b - a);
 }
 
@@ -7129,7 +7137,7 @@ async function fetchCultBalances(addresses, blockNumber) {
 
 function getSubmittedProposalsByAddress() {
     const submitted = new Map();
-    for (const cachedProposal of Object.values(cache?.proposals || {})) {
+    for (const cachedProposal of visibleCachedProposals()) {
         if (!isStrictDecidedCachedProposal(cachedProposal)) continue;
         const proposer = cachedProposal?.proposal?.proposer;
         const id = Number(cachedProposal?.id || cachedProposal?.proposal?.id || 0);

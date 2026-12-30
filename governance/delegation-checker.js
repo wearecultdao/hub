@@ -1,3 +1,5 @@
+import { HUB_PROPOSAL_RANGE, visibleGovernanceProposals } from '../shared/proposal-action-policy.js?v=scope-214-1';
+
 const DCULT_ADDRESS = '0x2d77b594b9bbaed03221f7c63af8c4307432daf1';
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const DCULT_ABI = Object.freeze([
@@ -62,6 +64,7 @@ const el = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (HUB_PROPOSAL_RANGE) document.getElementById('vote-history-range').textContent = ` Vote history ${HUB_PROPOSAL_RANGE.toLowerCase()}.`;
     applySavedTheme();
     el.checkBtn.addEventListener('click', checkWallets);
     el.clearBtn.addEventListener('click', clearChecker);
@@ -648,7 +651,7 @@ async function getCachedWastedVoteBreakdownForAddressSet(checkedAddresses) {
         return totals;
     }
 
-    for (const proposal of Object.values(cache.proposals)) {
+    for (const proposal of visibleGovernanceProposals(cache)) {
         if (isCanceledCachedProposal(proposal)) continue;
         if (!Array.isArray(proposal?.zeroWallets)) continue;
         const delegateVotes = getEffectiveVoteByVoter(proposal.voteEvents || []);
@@ -682,7 +685,7 @@ async function getCachedDelegateDutyForAddressSet(checkedAddresses) {
         return totals;
     }
 
-    for (const proposal of Object.values(cache.proposals)) {
+    for (const proposal of visibleGovernanceProposals(cache)) {
         if (isCanceledCachedProposal(proposal)) continue;
         const duty = proposal?.delegateDuty;
         if (!duty || typeof duty !== 'object') continue;

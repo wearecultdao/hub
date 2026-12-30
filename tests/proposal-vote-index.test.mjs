@@ -7,6 +7,7 @@ import {
     hasCompleteProposalVoteIndex, matchesProposalVoteTally, mergeProposalVoteEvents,
 } from '../shared/proposal-vote-index.js';
 import { DCULT_TOKEN_ADDRESS, GOVERNOR_BRAVO_ADDRESS } from '../contracts.js';
+import { visibleGovernanceProposals } from '../shared/proposal-action-policy.js';
 
 const delegatee = '0x5f80eD9A4C275085F3d7b2e9A6c524EC44691662';
 const delegator = '0x85F71c656850DE7e7161fC0a418c3Ee79A5E283e';
@@ -164,7 +165,7 @@ test('the published seed includes the counted Against votes on #198–200', () =
 
 test('the card shows pending evidence first and renders the new data without a page reload', async () => {
     const source = readFileSync(new URL('../shared/proposal-governance-insights.js', import.meta.url), 'utf8')
-        .replace(/^import .*;\n/m, '').replace('export function hydrateProposalGovernanceCards', 'function hydrateProposalGovernanceCards');
+        .replace(/^import .*;\n/gm, '').replace('export function hydrateProposalGovernanceCards', 'function hydrateProposalGovernanceCards');
     const contents = new Map();
     const card = {
         dataset: { proposalId: '198' }, matches: () => true, getClientRects: () => [1],
@@ -179,7 +180,7 @@ test('the card shows pending evidence first and renders the new data without a p
     const chain = fakeChain();
     const bigNumber = value => ({ value: BigInt(value), add: other => bigNumber(BigInt(value) + other.value) });
     const ctx = {
-        ethers: { BigNumber: { from: bigNumber } }, console, hasCompleteProposalVoteIndex,
+        ethers: { BigNumber: { from: bigNumber } }, console, hasCompleteProposalVoteIndex, visibleGovernanceProposals,
         createProposalVoteIndex: () => chain.makeIndexer(),
         document: { hidden: false, addEventListener() {}, querySelectorAll: () => [card] },
         fetch: async () => ({ ok: true, json: async () => ({ proposals: { 198: seed } }) }),

@@ -6,9 +6,12 @@
 // ============================================================
 
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
-import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js?v=vote-index-1';
+import { hydrateProposalGovernanceCards } from './shared/proposal-governance-insights.js?v=scope-214-1';
 import { verifiedProposalPayments } from './governance/verified-proposal-payments.js';
-import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled, canHubCancelProposal } from './shared/proposal-action-policy.js?v=cancel-only-1';
+import {
+    HUB_PROPOSAL_SUBMISSIONS_ENABLED, HUB_PROPOSAL_RANGE, HUB_PROPOSAL_SUMMARY_KEY,
+    hubProposalCount, isHubProposalVisible, isHubVoteEnabled, isHubVoteBatch, canHubCancelProposal
+} from './shared/proposal-action-policy.js?v=scope-214-1';
 
 // === Imports ===
 import {
@@ -762,15 +765,12 @@ async function publishProposalCardSummary(proposals) {
         }
     }
 
-    let previous = {};
-    try { previous = JSON.parse(localStorage.getItem('cultHubProposalSummary:v1') || '{}') || {}; } catch { /* Use a fresh summary. */ }
     const summary = {
-        ...previous,
         activeCount: proposals.length,
         nearestEndsAt,
         updatedAt: Date.now()
     };
-    try { localStorage.setItem('cultHubProposalSummary:v1', JSON.stringify(summary)); } catch { /* The live proposal view remains usable. */ }
+    try { localStorage.setItem(HUB_PROPOSAL_SUMMARY_KEY, JSON.stringify(summary)); } catch { /* The live proposal view remains usable. */ }
     window.dispatchEvent(new CustomEvent('cult-section-summary'));
 }
 
@@ -809,7 +809,7 @@ function normalizeProposalActions(actions) {
 }
 
 function deserializeProposal(proposal) {
-    if (!proposal || !Number.isInteger(Number(proposal.id))) return null;
+    if (!isHubProposalVisible(proposal?.id)) return null;
     return {
         id: Number(proposal.id),
         proposer: proposal.proposer,
@@ -865,7 +865,7 @@ function parseProposalRecord(rawRecord, source) {
 
 function applyProposalAuxiliaryData(rawRecord) {
     Object.entries(rawRecord.executionTxByProposal || {}).forEach(([id, hash]) => {
-        if (Number(id) > 0) executionTxMap.set(String(id), hash);
+        if (isHubProposalVisible(id)) executionTxMap.set(String(id), hash);
     });
 }
 
@@ -885,8 +885,7 @@ async function loadProposalFallbackData() {
     executionTxMap = new Map();
     proposalMetadataById = new Map();
 
-    let cachedRecord = null;
-    try { cachedRecord = JSON.parse(localStorage.getItem(PROPOSAL_CACHE_KEY) || 'null'); } catch { /* Ignore a damaged browser cache. */ }
+    const cachedRecord = readProposalCache();
 
     let bundledRecord = null;
     try {
@@ -915,7 +914,7 @@ async function loadProposalFallbackData() {
     return {
         source: newestRecord.source,
         timestamp: newestRecord.timestamp,
-        proposalCount: Math.max(...records.map(record => Number(record.raw.proposalCount || record.proposals.length)))
+        proposalCount: allProposals.length
     };
 }
 
@@ -938,6 +937,11 @@ function hasCompleteProposalData(total) {
         .every(proposal => proposal.description && proposal.description !== 'Description temporarily unavailable.');
 }
 
+function readProposalCache() {
+    try { return JSON.parse(localStorage.getItem(PROPOSAL_CACHE_KEY) || 'null'); }
+    catch { return null; }
+}
+
 function saveProposalCache(total) {
     if (!hasCompleteProposalData(total)) return false;
     const mutableProposals = allProposals.filter(proposal => [
@@ -958,6 +962,10 @@ function saveProposalCache(total) {
         executionTxByProposal: Object.fromEntries(executionTxMap)
     };
     try {
+        // Leave a more complete browser history intact during a temporary cutoff.
+        const saved = readProposalCache();
+        if (Number(saved?.chainId) === 1 && String(saved.governor).toLowerCase() === GOVERNOR_BRAVO_ADDRESS.toLowerCase()
+            && Array.isArray(saved.proposals) && saved.proposals.some(row => Number(row?.id) > total)) return false;
         localStorage.setItem(PROPOSAL_CACHE_KEY, JSON.stringify(cacheRecord));
         return true;
     } catch (error) {
@@ -1015,6 +1023,7 @@ async function getProposalCreatedMetadata(governorContract, proposalId, proposal
 }
 
 async function fetchProposalById(governorContract, proposalId) {
+    if (!isHubProposalVisible(proposalId)) return null;
     try {
         const [proposalData, stateResult] = await Promise.all([
             governorContract.proposals(proposalId),
@@ -1135,7 +1144,7 @@ async function initialLoad() {
             governorContract.votingDelay()
         ]);
         if (loadSequence !== proposalLoadSequence) return;
-        const total = proposalCount.toNumber();
+        const total = hubProposalCount(proposalCount.toNumber());
         proposalVotingDelay = votingDelay;
 
         const existingProposalById = new Map(allProposals.map(proposal => [proposal.id, proposal]));
@@ -1241,6 +1250,7 @@ function wrapProposalActionButtons(buttonsHtml) {
 }
 
 function getProposalActionsHtml(proposal) {
+    if (!isHubProposalVisible(proposal.id)) return '';
     const active = proposal.state === PROPOSAL_STATES.ACTIVE;
     const votingEnabled = isHubVoteEnabled(proposal.id);
     if (!liveProposalIds.has(Number(proposal.id))) {
@@ -1580,7 +1590,7 @@ async function pushAllVotesForProposal(proposalId) {
         const response = await fetch(`${API_BASE_URL}proposal/signatures/${proposalId}`);
         if (!response.ok) throw new Error("API fetch failed to get signatures.");
         const { data: signatures } = await parseApiJson(response);
-        if (!Array.isArray(signatures)) throw new Error("Bad API response");
+        if (!isHubVoteBatch(proposalId, signatures)) throw new Error("Bad API response");
 
         if (!signatures || signatures.length === 0) {
             return showCustomAlert("No pending vote signatures to submit.");
@@ -1639,7 +1649,7 @@ async function updateVoteCounterForProposal(proposalId) {
         const response = await fetch(`${API_BASE_URL}proposal/signatures/${proposalId}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const { data: signatures = [] } = await parseApiJson(response);
-        if (!Array.isArray(signatures)) throw new Error("Bad API response");
+        if (!isHubVoteBatch(proposalId, signatures)) throw new Error("Bad API response");
         counterEl.textContent = signatures.length;
         pushButton.style.display = (signatures.length > 0) ? 'inline-block' : 'none';
     } catch(e) {
@@ -1778,6 +1788,7 @@ function safeAddEventListener(id, event, handler) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-proposal-range]').forEach(node => { node.textContent = HUB_PROPOSAL_RANGE; });
     setupWalletProviderListeners();
     
     for (const [code, label] of Object.entries(SUPPORTED_CURRENCIES)) {

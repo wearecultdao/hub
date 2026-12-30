@@ -119,7 +119,7 @@
                 <div class="tool-details-content checker-embed-content">
                     <iframe
                         class="checker-embed-frame"
-                        src="delegation-checker-embed.html"
+                        src="delegation-checker-embed.html?v=scope-214-1"
                         title="Delegation Checker"
                         loading="lazy"
                         scrolling="no"
@@ -129,10 +129,10 @@
             <details class="tool-details visuals-details" open>
                 <summary><h2>DAO &amp; Governance Analytics</h2></summary>
                 <div class="tool-details-content">
-                    <p class="analytics-proposal-guide">Looking for a specific vote or proposal? <a href="../?section=proposals#details-past-proposals">View its detailed breakdown in Past Proposals →</a></p>
+                    <p class="analytics-proposal-guide">Proposal history<span id="analytics-proposal-range"></span> · <a href="../?section=proposals#details-past-proposals">View detailed votes in Past Proposals →</a></p>
                     <details class="ui-section visual-chart-section visual-chart-details" open>
-                        <summary class="visual-chart-summary" id="governance-snapshot-title">Current Governance State</summary>
-                        <div id="governance-snapshot" class="governance-snapshot" aria-label="Current governance state">
+                        <summary class="visual-chart-summary" id="governance-snapshot-title">Governance Snapshot</summary>
+                        <div id="governance-snapshot" class="governance-snapshot" aria-label="Governance snapshot">
                             <p class="empty-state">No governance snapshot data yet.</p>
                         </div>
                     </details>
@@ -412,7 +412,7 @@
     </div>
 
     <script src="../shared/ethereum-network.js?v=2"></script>
-    <script type="module" src="app.js?v=public-live-refresh-1"></script>
+    <script type="module" src="app.js?v=scope-214-1"></script>
     <script src="restore-historical-data.js?v=1"></script>
     <script src="../shared/delegation-status.js?v=2"></script>
     <script src="../shared/governance-live-state.js?v=4"></script>
@@ -421,8 +421,8 @@
     <script src="../shared/header-shell.js?v=7"></script>
     <script src="../shared/connected-delegation-probe.js?v=4"></script>
     <script src="../shared/section-launcher.js?v=11"></script>
-    <script src="../shared/entry-metrics.js?v=21"></script>
-    <script src="../shared/analytics-summary.js?v=2"></script>
+    <script type="module" src="../shared/entry-metrics.js?v=scope-214-1"></script>
+    <script type="module" src="../shared/analytics-summary.js?v=scope-214-1"></script>
     <script src="../shared/address-identity.js?v=4"></script>
     <script src="../shared/address-identity-ui.js?v=23"></script>
 </body>

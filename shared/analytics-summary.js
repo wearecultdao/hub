@@ -1,3 +1,5 @@
+import { HUB_PROPOSAL_SUMMARY_KEY, isHubProposalVisible } from './proposal-action-policy.js?v=scope-214-1';
+
 (() => {
   'use strict';
 
@@ -14,6 +16,7 @@
 
   const publish = () => {
     const states = [...document.querySelectorAll('#proposal-list .proposal-state')]
+      .filter(node => isHubProposalVisible(node.closest('[data-proposal-id]')?.dataset.proposalId))
       .map((node) => node.textContent.trim().toLowerCase())
       .filter(Boolean);
     const countText = document.getElementById('proposal-count')?.textContent?.trim() || '';
@@ -24,7 +27,7 @@
     }
     if (states.length) {
       const activeCount = states.filter((state) => state === 'active' || state === 'pending').length;
-      save('cultHubProposalSummary:v1', { ...read('cultHubProposalSummary:v1'), activeCount, updatedAt: Date.now() });
+      save(HUB_PROPOSAL_SUMMARY_KEY, { ...read(HUB_PROPOSAL_SUMMARY_KEY), activeCount, updatedAt: Date.now() });
     }
   };
 
