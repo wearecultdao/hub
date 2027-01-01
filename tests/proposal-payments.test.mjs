@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { verifiedProposalPayments } from '../governance/verified-proposal-payments.js';
-import { isHubProposalVisible } from '../shared/proposal-action-policy.js';
 
 const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const snapshot = JSON.parse(readFileSync(new URL('../governance/proposal-data-snapshot.json', import.meta.url), 'utf8'));
@@ -19,7 +18,6 @@ function loadPaymentLookup() {
     return runInNewContext(`${functions.join('\n')}\n({ getVerifiedFundingTxHash, applyProposalAuxiliaryData });`, {
         PROPOSAL_STATES: { EXECUTED: 7 },
         executionTxMap: new Map(),
-        isHubProposalVisible,
         verifiedProposalPayments,
     });
 }

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { createAnalyticsRpc, readAnalyticsLogs } from '../governance/public-rpc.js';
-import { hubProposalCount, isHubProposalVisible, visibleGovernanceProposals } from '../shared/proposal-action-policy.js';
 
 const source = readFileSync(new URL('../governance/app.js', import.meta.url), 'utf8');
 const address = '0x' + 'a'.repeat(40);
@@ -27,44 +26,6 @@ test('Analytics paints cache and automatically refreshes without asking for a wa
         })();
     }
     assert.deepEqual(events, ['cache', 'public', 'cache', 'public']);
-});
-
-test('Analytics scopes cached charts, totals and Guardian submissions without rewriting newer records', () => {
-    const entries = [213, 214, 215, 216].map(id => [id, { id, proposal: { id, proposer: address, state: id === 213 ? 1 : 7 } }]);
-    const cache = { proposals: Object.fromEntries(entries) };
-    const original = structuredClone(cache);
-    const context = { cache, isHubProposalVisible, visibleGovernanceProposals, cachedProposalToRow: record => record };
-    for (const name of ['visibleCachedProposals', 'isStrictDecidedCachedProposal', 'getCachedProposalRowsForScope',
-        'getIndexedProposalCount', 'getSubmittedProposalsByAddress', 'getDecidedSubmittedProposalIds']) {
-        context[name] = loadFunction(name, context);
-    }
-    const rows = context.getCachedProposalRowsForScope(216, 216);
-    assert.deepEqual(Array.from(rows, row => row.id), [214, 213]);
-    assert.equal(context.getIndexedProposalCount(rows.slice(0, 1)), 2);
-    assert.deepEqual([...context.getSubmittedProposalsByAddress().get(address)], [214]);
-    assert.deepEqual([...context.getDecidedSubmittedProposalIds(['215', '214', '213'])], [214]);
-    assert.deepEqual(cache, original);
-});
-
-test('Analytics indexes through #214 even when the Governor reports newer proposals', async () => {
-    const ids = [];
-    const context = {
-        hubProposalCount, latestSafeBlock: 500, el: { proposalScope: { value: 'all' } },
-        governorContract: {
-            proposalCount: async () => ({ toNumber: () => 221 }),
-            votingDelay: async () => ({ toNumber: () => 0 }),
-        },
-        getCachedProposalRowsForScope: () => [], currentRows: [],
-        analyzeProposal: async id => { ids.push(id); return { id, proposal: { startBlock: 400 } }; },
-        sortAndLimitRows: loadFunction('sortAndLimitRows', {}),
-        hasCachedDelegateDutyMetrics: () => true, hasCachedHolderSnapshotMetrics: () => true,
-        hasCachedDelegateOwnPower: () => true, attachDelegateDutyMetrics() {}, attachHolderSnapshotMetrics() {},
-        sleep() {}, cache: {}, saveCache() {}, setIndexStatus() {}, setStatus() {},
-        formatInteger: String, getProviderStatusText: () => '', renderDashboard() {},
-    };
-    await loadFunction('loadAndRenderProposalWindow', context)();
-    assert.deepEqual(ids, Array.from({ length: 214 }, (_, i) => 214 - i));
-    assert.equal(context.currentRows[0].id, 214);
 });
 
 test('public refresh caps log ranges and only splits genuine size errors', async () => {

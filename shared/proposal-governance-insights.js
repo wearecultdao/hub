@@ -1,5 +1,4 @@
 import { createProposalVoteIndex, hasCompleteProposalVoteIndex } from './proposal-vote-index.js';
-import { visibleGovernanceProposals } from './proposal-action-policy.js?v=scope-214-1';
 
 // Proposal-level governance analysis shared with the Hub's Past Proposals cards.
 
@@ -75,7 +74,7 @@ function loadDataset() {
             return {};
         })
         .then(payload => {
-            for (const row of visibleGovernanceProposals(payload)) recordsById.set(String(row.id || row.proposal?.id), row);
+            for (const row of Object.values(payload?.proposals || {})) recordsById.set(String(row.id || row.proposal?.id), row);
             return buildDataset();
         });
     return datasetPromise;

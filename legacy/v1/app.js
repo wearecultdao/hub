@@ -6,10 +6,7 @@
 // ============================================================
 
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.0.5/+esm';
-import {
-    HUB_PROPOSAL_SUBMISSIONS_ENABLED, HUB_PROPOSAL_RANGE, hubProposalCount, isHubProposalVisible,
-    isHubVoteEnabled, isHubVoteBatch, canHubCancelProposal
-} from '../../shared/proposal-action-policy.js?v=scope-214-1';
+import { HUB_PROPOSAL_SUBMISSIONS_ENABLED, isHubVoteEnabled, canHubCancelProposal } from '../../shared/proposal-action-policy.js?v=cancel-only-1';
 
 // === Imports ===
 import {
@@ -756,22 +753,18 @@ async function initialLoad() {
     
     try { 
         const proposalCount = await governorContract.proposalCount(); 
-        const total = hubProposalCount(proposalCount.toNumber());
+        const total = proposalCount.toNumber(); 
         const [executedEvents, investeeFundedEvents, treasuryDisbursements, canceledEvents] = await Promise.all([ 
             governorContract.queryFilter(governorContract.filters.ProposalExecuted(), 0, 'latest'), 
             governorContract.queryFilter(governorContract.filters.InvesteeFunded(), 0, 'latest'), 
             cultContract.queryFilter(cultContract.filters.Transfer(TREASURY_ADDRESS, null), 0, 'latest'), 
             governorContract.queryFilter(governorContract.filters.ProposalCanceled(), 0, 'latest') 
         ]); 
-        const visibleExecutions = executedEvents.filter(e => isHubProposalVisible(e.args?.id));
-        const excludedTransactions = new Set(executedEvents.filter(e => !isHubProposalVisible(e.args?.id)).map(e => e.transactionHash));
-        executionTxMap = new Map(visibleExecutions.map(e => [e.args.id.toString(), e.transactionHash]));
-        const executedProposalIdByTxHash = new Map(visibleExecutions.map(e => [e.transactionHash, e.args.id.toString()]));
-        // InvesteeFunded IDs are payment indexes. Exclude newer executions by transaction hash.
-        fundingTxMap = new Map(investeeFundedEvents.filter(e => e.args && !excludedTransactions.has(e.transactionHash)).map(e => [e.args.id.toString(), e.transactionHash]));
+        executionTxMap = new Map(executedEvents.filter(e => e.args).map(e => [e.args.id.toString(), e.transactionHash]));
+        const executedProposalIdByTxHash = new Map(executedEvents.filter(e => e.args).map(e => [e.transactionHash, e.args.id.toString()])); 
+        fundingTxMap = new Map(investeeFundedEvents.filter(e => e.args).map(e => [e.args.id.toString(), e.transactionHash]));
         fallbackFundingTxByRecipient = new Map(); 
         treasuryDisbursements
-            .filter(event => !excludedTransactions.has(event.transactionHash))
             .filter(event => event.args?.to && event.args.to.toLowerCase() !== DEAD_WALLET_1.toLowerCase())
             .sort((a, b) => (b.blockNumber - a.blockNumber) || ((b.transactionIndex || 0) - (a.transactionIndex || 0)) || ((b.logIndex || 0) - (a.logIndex || 0)))
             .forEach(event => {
@@ -783,7 +776,7 @@ async function initialLoad() {
                 const recipientFundingHashes = fallbackFundingTxByRecipient.get(recipient);
                 if (!recipientFundingHashes.includes(event.transactionHash)) recipientFundingHashes.push(event.transactionHash);
             }); 
-        canceledSet = new Set(canceledEvents.filter(e => isHubProposalVisible(e.args?.id)).map(e => e.args.id.toString()));
+        canceledSet = new Set(canceledEvents.filter(e => e.args).map(e => e.args.id.toString()));
         
         const initialProposals = await fetchProposalBatch(total, Math.max(1, total - INITIAL_PAST_PROPOSAL_COUNT + 1)); 
         allProposals = initialProposals; 
@@ -831,27 +824,7 @@ async function loadAllProposalsInBackground(startingId) {
     renderStaticMetrics(); 
     refreshPastProposalView(); 
 }
-async function fetchProposalBatch(startId, endId) {
-    const governorContract = new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, provider);
-    const events = await governorContract.queryFilter(governorContract.filters.ProposalCreated(), 0, 'latest');
-    const descriptionMap = new Map(events.filter(e => isHubProposalVisible(e.args?.id))
-        .map(e => [e.args.id.toString(), e.args.description]));
-    const promises = [];
-    for (let i = hubProposalCount(startId); i >= endId && i > 0; i--) {
-        promises.push((async () => {
-            try {
-                const pData = await governorContract.proposals(i);
-                if (pData.proposer === '0x0000000000000000000000000000000000000000') return null;
-                const state = await governorContract.state(i);
-                const actions = await governorContract.getActions(i);
-                const description = descriptionMap.get(i.toString()) || "Description not found.";
-                return { ...pData, id: i, state, actions, description };
-            } catch { return null; }
-        })());
-    }
-    const results = await Promise.all(promises);
-    return results.filter(p => p !== null);
-}
+async function fetchProposalBatch(startId, endId) { const governorContract = new ethers.Contract(GOVERNOR_BRAVO_ADDRESS, GOVERNOR_BRAVO_ABI, provider); const promises = []; const events = await governorContract.queryFilter(governorContract.filters.ProposalCreated(), 0, 'latest'); const descriptionMap = new Map(events.map(e => [e.args.id.toString(), e.args.description])); for (let i = startId; i >= endId && i > 0; i--) { promises.push((async () => { try { const pData = await governorContract.proposals(i); if (pData.proposer === '0x0000000000000000000000000000000000000000') return null; const state = await governorContract.state(i); const actions = await governorContract.getActions(i); const description = descriptionMap.get(i.toString()) || "Description not found."; return { ...pData, id: i, state, actions, description }; } catch (err) { return null; } })()); } const results = await Promise.all(promises); return results.filter(p => p !== null); }
 function displayMoreProposals() { 
     displayedPastProposalsCount += LOAD_MORE_BATCH_SIZE; 
     refreshPastProposalView();
@@ -872,7 +845,6 @@ function refreshPastProposalView() {
     }
 }
 function getProposalActionsHtml(proposal) {
-    if (!isHubProposalVisible(proposal.id)) return '';
     const active = proposal.state === PROPOSAL_STATES.ACTIVE;
     const votingEnabled = isHubVoteEnabled(proposal.id);
     let buttonsHtml = '';
@@ -1160,7 +1132,7 @@ async function pushAllVotesForProposal(proposalId) {
         const response = await fetch(`${API_BASE_URL}proposal/signatures/${proposalId}`);
         if (!response.ok) throw new Error("API fetch failed to get signatures.");
         const { data: signatures } = await parseApiJson(response);
-        if (!isHubVoteBatch(proposalId, signatures)) throw new Error("Bad API response");
+        if (!Array.isArray(signatures)) throw new Error("Bad API response");
 
         if (!signatures || signatures.length === 0) {
             return showCustomAlert("No pending vote signatures to submit.");
@@ -1220,7 +1192,7 @@ async function updateVoteCounterForProposal(proposalId) {
         const response = await fetch(`${API_BASE_URL}proposal/signatures/${proposalId}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const { data: signatures = [] } = await parseApiJson(response);
-        if (!isHubVoteBatch(proposalId, signatures)) throw new Error("Bad API response");
+        if (!Array.isArray(signatures)) throw new Error("Bad API response");
         counterEl.textContent = signatures.length;
         pushButton.style.display = (signatures.length > 0) ? 'inline-block' : 'none';
     } catch(e) {
@@ -1355,7 +1327,6 @@ function safeAddEventListener(id, event, handler) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-proposal-range]').forEach(node => { node.textContent = HUB_PROPOSAL_RANGE; });
     fetchAndDisplayRepoUpdate();
     
     for (const [code, label] of Object.entries(SUPPORTED_CURRENCIES)) {
