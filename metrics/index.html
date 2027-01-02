@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://ethereum-rpc.publicnode.com https://eth-mainnet.public.blastapi.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>DAO Metrics · CULT DAO Hub 2</title>
+<link rel="stylesheet" href="../styles/dao.css">
+<link rel="icon" href="../favicon.svg">
+<style>
+:root{--font-main:-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;--font-mono:ui-monospace,Menlo,monospace}
+body{background:linear-gradient(135deg,#191919,#060606 85%);animation:none}
+main{max-width:1160px;margin:auto;padding:24px 28px 48px}
+.top,.status{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;font-size:13px;color:#bfbfbf}
+.top{justify-content:space-between}.status{margin:4px 0 17px}
+button{font:inherit;background:#262626;color:white;padding:8px 14px;cursor:pointer;border-radius:7px;border:1px solid #444}
+button:disabled{opacity:.6}
+h2{font-size:30px;letter-spacing:-.035em}
+#dao-metrics-section h4{font-weight:600;font-size:21px;letter-spacing:-.02em;margin:0 0 23px}
+#dao-metrics-section .info-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.info-item .value{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:4px}
+.info-item h3{font-size:15px}
+.minibar .fill{background:#ddd}
+p,footer{max-width:90ch;color:#bdbdbd;font-size:13px;line-height:1.55}
+a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+footer{margin:20px 0}footer p{margin:10px 0}
+@media(max-width:960px){#dao-metrics-section .info-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:735px){main{padding:14px}.ui-section{padding:15px}#dao-metrics-section .info-row{grid-template-columns:repeat(2,minmax(0,1fr))}.info-item .value{font-size:12px}.info-item h3{font-size:14px}}
+@media(max-width:398px){#dao-metrics-section .info-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<div class="top"><span>CULT DAO Hub 2 &nbsp; / &nbsp; Read only</span><button type="button" id="refresh" hidden disabled>Refresh</button></div>
+<div class="status"><a id="block" data-block="26764865" href="https://etherscan.io/block/26764865">Block 26,764,865</a><time id="date" datetime="2027-01-02T13:32:23Z">2027-01-02 13:32:23 UTC</time><span id="progress" aria-live="polite">Saved snapshot</span></div>
+<details id="details-dao-metrics" open>
+                <summary><h2>DAO Metrics</h2></summary>
+                <section class="ui-section" id="dao-metrics-section" style="margin-top: 1rem;">
+                    <h4>Proposal Stats</h4>
+                    <div class="info-row">
+                        <div class="info-item"><h3>Active Proposals</h3><span id="metric-active-proposals" class="value">6</span></div>
+                        <div class="info-item"><h3>Passed Proposals</h3><span id="metric-passed-proposals" class="value">126</span></div>
+                        <div class="info-item"><h3>Defeated Proposals</h3><span id="metric-defeated-proposals" class="value">52</span></div>
+                        <div class="info-item"><h3>Executed Proposals</h3><span id="metric-executed-proposals" class="value">125</span></div>
+                        <div class="info-item"><h3>Cancelled with a yes lead¹</h3><span id="metric-skipped-passed-proposals" class="value">3</span></div>
+                        <div class="info-item"><h3>Total Cancelled Proposals</h3><span id="metric-cancelled-proposals" class="value">36</span></div>
+                        <div class="info-item"><h3>Total Proposals</h3><span id="metric-total-proposals" class="value">220</span></div>
+                    </div>
+                    <hr style="border-color: var(--color-border-stroke); opacity: 0.2; margin: 30px 0;">
+                    <h4>Supply Stats</h4>
+                    <div class="info-row">
+                        <div class="info-item"><h3>Total CULT Supply</h3><span id="metric-cult-supply" class="value">6,666,666,666,666</span></div>
+                        <div class="info-item"><h3>Burned CULT</h3><span id="metric-cult-burned" class="value">1,902,230,133,154</span></div>
+                        <div class="info-item"><h3>Burned %</h3><span id="metric-cult-burned-percent" class="value">28.5%</span><div class="minibar"><div class="fill" id="bar-burned" style="width:28.53%"></div></div></div>
+                        <div class="info-item"><h3>Circulating Supply</h3><span id="metric-cult-circulating" class="value">4,764,436,533,512</span></div>
+                        <div class="info-item"><h3>Circulating %</h3><span id="metric-cult-circulating-percent" class="value">71.5%</span><div class="minibar"><div class="fill" id="bar-circulating" style="width:71.46%"></div></div></div>
+                        <div class="info-item"><h3>Staked CULT</h3><span id="metric-cult-staked" class="value">817,309,286,459</span></div>
+                        <div class="info-item"><h3 id="metric-staked-value-label">Staked CULT Value</h3><span id="metric-staked-value" class="value">$79,153.40</span></div>
+                        <div class="info-item"><h3>Staked CULT %</h3><span id="metric-staked-percent" class="value">12.3%</span><div class="minibar"><div class="fill" id="bar-staked" style="width:12.25%"></div></div></div>
+                        <div class="info-item"><h3>Staked vs Circ. Supply</h3><span id="metric-staked-vs-circ-percent" class="value">17.2%</span><div class="minibar"><div class="fill" id="bar-staked-vs-circ" style="width:17.15%"></div></div></div>
+                    </div>
+                    <hr style="border-color: var(--color-border-stroke); opacity: 0.2; margin: 30px 0;">
+                    <h4>Treasury Stats</h4>
+                    <div class="info-row justify-start">
+                        <div class="info-item"><h3>Treasury CULT</h3><span id="metric-treasury-cult" class="value">76,127,637,115</span></div>
+                        <div class="info-item"><h3>Treasury Value (ETH)</h3><span id="metric-treasury-value-eth" class="value">4.83 ETH</span></div>
+                        <div class="info-item"><h3 id="metric-treasury-value-label">Treasury Value</h3><span id="metric-treasury-value" class="value">$7,372.68</span></div>
+                    </div>
+                    <hr style="border-color: var(--color-border-stroke) dashed; opacity: 0.2; margin: 30px 0;">
+                    <div class="info-row justify-start">
+                        <div class="info-item"><h3>Burn · estimate</h3><span id="metric-eth-burned" class="value">307.50 ETH</span></div>
+                        <div class="info-item"><h3>Investees · estimate</h3><span id="metric-eth-funded" class="value">1,599.00 ETH</span></div>
+                        <div class="info-item"><h3>Total disbursed · estimate</h3><span id="metric-eth-total-disbursed" class="value">1,906.50 ETH</span></div>
+                    </div>
+                    <p id="legacy-note">The legacy formula estimates 123 payouts from 126 passes minus 3 cancellations¹. It assumes 2.5 ETH for burns and 13 ETH for investees per payout. These ETH equivalents do not confirm payments.</p><hr style="border-color: var(--color-border-stroke); opacity: 0.2; margin: 30px 0;">
+                    <h4>Pool Stats</h4>
+                    <div class="info-row">
+                        <div class="info-item"><h3 id="metric-cult-price-label">CULT Price</h3><span id="metric-cult-price" class="value">$0.0000000968</span></div>
+                        <div class="info-item"><h3>Pooled CULT</h3><span id="metric-cult-lp" class="value">2,396,882,926,410.62</span></div>
+                        <div class="info-item"><h3>Pooled ETH (WETH)</h3><span id="metric-eth-lp" class="value">152.1601</span></div>
+                        <div class="info-item"><h3 id="metric-liquidity-label">Liquidity</h3><span id="metric-liquidity" class="value">$464,258.61</span></div>
+                        <div class="info-item"><h3 id="metric-mcap-label">Market Cap</h3><span id="metric-mcap" class="value">$461,418.17</span></div>
+                        <div class="info-item"><h3>Liquidity/Marketcap</h3><span id="metric-liq-mcap" class="value">100.62%</span></div>
+                        <div class="info-item"><h3>% Liquidity locked</h3><span id="metric-locked-liq" class="value">99.83%</span></div>
+                        <div class="info-item"><h3>LP locked until</h3><span id="metric-unlock-liq" class="value">20 Nov 2286</span></div>
+                        <div class="info-item"><h3>ETH/CULT Price</h3><span id="metric-eth-price-cult" class="value">1 ETH = 15,752,378,790 CULT</span></div>
+                        <div class="info-item"><h3>CULT/ETH Price</h3><span id="metric-cult-price-eth" class="value">1 CULT = 6.3482e-11 ETH</span></div>
+                        <div class="info-item"><h3>% of Total Supply in LP</h3><span id="metric-lp-percent-total" class="value">35.95%</span><div class="minibar"><div class="fill" id="bar-lp-percent-total" style="width:35.9532438961629%"></div></div></div>
+                        <div class="info-item"><h3>% of Circulating Supply in LP</h3><span id="metric-lp-percent-circ" class="value">50.31%</span><div class="minibar"><div class="fill" id="bar-lp-percent-circ" style="width:50.30779420716971%"></div></div></div>
+                    </div>
+                </section>
+            </details>
+<footer>
+<p>¹ The original Hub counts cancellations with more votes for than against and no queue date. This does not prove a proposal passed before cancellation. Active includes pending. Passed includes succeeded, queued and executed. Executed counts Governor state 7, including non-payment actions.</p>
+<p>Circulating supply excludes the two burn addresses. USD values use the CULT/WETH pool spot price and the ETH/USD feed. <span id="price-source">Chainlink ETH/USD · $1,525.56 at 12:38:23 UTC</span>.</p>
+<a href="https://etherscan.io/address/0x0831172b9b136813b0b35e7cc898b1398bb4d7e7#readProxyContract">Governor</a> · <a href="https://etherscan.io/address/0x55ac81186e1a8454c79ad78c615c43f54f87403b">Treasury</a> · <a href="https://etherscan.io/address/0x5281e311734869c64ca60ef047fd87759397efe6#readContract">CULT/WETH</a> · <a href="https://app.uncx.network/lockers/univ2/chain/1/address/0x5281e311734869c64ca60ef047fd87759397efe6">UNCX lock</a> · <a href="https://etherscan.io/address/0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419#readContract">Chainlink ETH/USD</a>
+</footer>
+</main>
+<script type="module" src="./live.mjs"></script>
+</body></html>
